@@ -436,9 +436,9 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
 
       static String com_stockscanner_viewmodel_ResultsViewModel = "com.stockscanner.viewmodel.ResultsViewModel";
 
-      static String com_stockscanner_viewmodel_DashboardViewModel = "com.stockscanner.viewmodel.DashboardViewModel";
-
       static String com_stockscanner_viewmodel_ScannerViewModel = "com.stockscanner.viewmodel.ScannerViewModel";
+
+      static String com_stockscanner_viewmodel_DashboardViewModel = "com.stockscanner.viewmodel.DashboardViewModel";
 
       @KeepFieldType
       SplashViewModel com_stockscanner_viewmodel_SplashViewModel2;
@@ -450,10 +450,10 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
       ResultsViewModel com_stockscanner_viewmodel_ResultsViewModel2;
 
       @KeepFieldType
-      DashboardViewModel com_stockscanner_viewmodel_DashboardViewModel2;
+      ScannerViewModel com_stockscanner_viewmodel_ScannerViewModel2;
 
       @KeepFieldType
-      ScannerViewModel com_stockscanner_viewmodel_ScannerViewModel2;
+      DashboardViewModel com_stockscanner_viewmodel_DashboardViewModel2;
     }
   }
 
@@ -506,15 +506,21 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
 
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
+      static String com_stockscanner_viewmodel_ScannerViewModel = "com.stockscanner.viewmodel.ScannerViewModel";
+
+      static String com_stockscanner_viewmodel_SplashViewModel = "com.stockscanner.viewmodel.SplashViewModel";
+
       static String com_stockscanner_viewmodel_DashboardViewModel = "com.stockscanner.viewmodel.DashboardViewModel";
 
       static String com_stockscanner_viewmodel_ResultsViewModel = "com.stockscanner.viewmodel.ResultsViewModel";
 
-      static String com_stockscanner_viewmodel_ScannerViewModel = "com.stockscanner.viewmodel.ScannerViewModel";
-
       static String com_stockscanner_viewmodel_SettingsViewModel = "com.stockscanner.viewmodel.SettingsViewModel";
 
-      static String com_stockscanner_viewmodel_SplashViewModel = "com.stockscanner.viewmodel.SplashViewModel";
+      @KeepFieldType
+      ScannerViewModel com_stockscanner_viewmodel_ScannerViewModel2;
+
+      @KeepFieldType
+      SplashViewModel com_stockscanner_viewmodel_SplashViewModel2;
 
       @KeepFieldType
       DashboardViewModel com_stockscanner_viewmodel_DashboardViewModel2;
@@ -523,13 +529,7 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
       ResultsViewModel com_stockscanner_viewmodel_ResultsViewModel2;
 
       @KeepFieldType
-      ScannerViewModel com_stockscanner_viewmodel_ScannerViewModel2;
-
-      @KeepFieldType
       SettingsViewModel com_stockscanner_viewmodel_SettingsViewModel2;
-
-      @KeepFieldType
-      SplashViewModel com_stockscanner_viewmodel_SplashViewModel2;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
