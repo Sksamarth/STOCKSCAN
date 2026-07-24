@@ -1,0 +1,10 @@
+[
+    {
+        "merged": "com.stockscanner.app-debug-88:/drawable_ic_launcher.png.flat",
+        "source": "com.stockscanner.app-main-90:/drawable/ic_launcher.png"
+    },
+    {
+        "merged": "com.stockscanner.app-debug-88:/drawable_ic_app_logo.xml.flat",
+        "source": "com.stockscanner.app-main-90:/drawable/ic_app_logo.xml"
+    }
+]

@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.stockscanner.app-mergeDebugResources-86:/values-h480dp-v13/values-h480dp-v13.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\sksam\\.gradle\\caches\\9.0.0\\transforms\\b294539242824fff0ca622459ed8eaaf\\transformed\\material-1.14.0\\res\\values-h480dp-v13\\values-h480dp-v13.xml",
+                    "from": {
+                        "startLines": "2,3,4,5",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "55,128,198,270",
+                        "endColumns": "72,69,71,69",
+                        "endOffsets": "123,193,265,335"
+                    }
+                }
+            ]
+        }
+    ]
+}

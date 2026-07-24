@@ -1,0 +1,20 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.stockscanner.app-mergeDebugResources-86:/values-v16/values-v16.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\sksam\\.gradle\\caches\\9.0.0\\transforms\\754d3b3e2f4600565c60556e4450bfb7\\transformed\\appcompat-1.7.1\\res\\values-v16\\values-v16.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "5",
+                        "endColumns": "12",
+                        "endOffsets": "223"
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,63 @@
+package com.stockscanner.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.stockscanner.model.PatternType
+import com.stockscanner.repository.AuthRepository
+import com.stockscanner.repository.ScanRepository
+import com.stockscanner.worker.ScannerWorkScheduler
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+data class DashboardUiState(
+    val userName: String = "",
+    val isConnected: Boolean = true,
+    val today: String = "",
+    val lastScanTime: String = "Never",
+    val hammerCount: Int = 0,
+    val invertedHammerCount: Int = 0,
+    val pinBarCount: Int = 0,
+    val firstFiveRedCount: Int = 0
+)
+
+@HiltViewModel
+class DashboardViewModel @Inject constructor(
+    private val authRepository: AuthRepository,
+    private val scanRepository: ScanRepository,
+    private val scheduler: ScannerWorkScheduler
+) : ViewModel() {
+    private val _state = MutableStateFlow(DashboardUiState())
+    val state: StateFlow<DashboardUiState> = _state.asStateFlow()
+
+    init {
+        scheduler.scheduleDefaultWorkers()
+        refresh()
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            val settings = scanRepository.getSettings()
+            _state.value = DashboardUiState(
+                userName = authRepository.getUserNameOrFallback(),
+                isConnected = authRepository.hasValidSession(),
+                today = java.time.LocalDate.now().toString(),
+                lastScanTime = settings.lastScanTimeMillis?.let { com.stockscanner.utils.DateTimeUtils.formatUiDateTime(it) } ?: "Never",
+                hammerCount = scanRepository.countTodayByPattern(PatternType.HAMMER),
+                invertedHammerCount = scanRepository.countTodayByPattern(PatternType.INVERTED_HAMMER),
+                pinBarCount = scanRepository.countTodayByPattern(PatternType.PIN_BAR),
+                firstFiveRedCount = scanRepository.countTodayByPattern(PatternType.RED_CANDLE)
+            )
+        }
+    }
+
+    fun logout(onDone: () -> Unit) {
+        viewModelScope.launch {
+            authRepository.clearSession()
+            onDone()
+        }
+    }
+}

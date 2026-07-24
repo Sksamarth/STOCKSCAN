@@ -1,0 +1,16 @@
+package com.stockscanner.model
+
+data class ScannerSettings(
+    val hammerEnabled: Boolean = true,
+    val invertedHammerEnabled: Boolean = true,
+    val pinBarEnabled: Boolean = true,
+    val dojiEnabled: Boolean = true,
+    val redCandleEnabled: Boolean = true,
+    val timeframe: Timeframe = Timeframe.FIFTEEN_MINUTE,
+    val notificationsEnabled: Boolean = true,
+    val soundEnabled: Boolean = true,
+    val vibrationEnabled: Boolean = true,
+    val watchlistType: String = "NIFTY_50",
+    val lastFirstFiveScanDate: String? = null,
+    val lastScanTimeMillis: Long? = null
+)
