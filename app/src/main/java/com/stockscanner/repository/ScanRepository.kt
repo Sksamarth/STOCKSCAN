@@ -190,7 +190,8 @@ class ScanRepository @Inject constructor(
         targetPercentage: Double,
         direction: com.stockscanner.viewmodel.MovementDirection,
         universeType: String,
-        volumeThreshold: Long? = null
+        volumeThreshold: Long? = null,
+        movementEnabled: Boolean = true
     ): List<ScanResult> {
         ensureWatchlistLoaded(universeType)
         resultDao.clearAll()
@@ -291,30 +292,36 @@ class ScanRepository @Inject constructor(
                 val pctChange = ((endPriceValue - startPriceValue) / startPriceValue) * 100.0
                 val absPct = Math.abs(pctChange)
                 
-                var isMatch = false
+                var movementMatch = false
                 val dirStr = if (pctChange >= 0) "Up" else "Down"
 
-                when (direction) {
-                    com.stockscanner.viewmodel.MovementDirection.UPSIDE -> {
-                        if (pctChange >= targetPercentage) isMatch = true
+                if (movementEnabled) {
+                    when (direction) {
+                        com.stockscanner.viewmodel.MovementDirection.UPSIDE -> {
+                            if (pctChange >= targetPercentage) movementMatch = true
+                        }
+                        com.stockscanner.viewmodel.MovementDirection.DOWNSIDE -> {
+                            if (pctChange <= -targetPercentage) movementMatch = true
+                        }
+                        com.stockscanner.viewmodel.MovementDirection.BOTH -> {
+                            if (absPct >= targetPercentage) movementMatch = true
+                        }
                     }
-                    com.stockscanner.viewmodel.MovementDirection.DOWNSIDE -> {
-                        if (pctChange <= -targetPercentage) isMatch = true
-                    }
-                    com.stockscanner.viewmodel.MovementDirection.BOTH -> {
-                        if (absPct >= targetPercentage) isMatch = true
-                    }
+                } else {
+                    // If movement filter is OFF, it's a "match" by default (we only care about volume)
+                    movementMatch = true
                 }
 
                 // Apply Volume Filter
-                if (isMatch && volumeThreshold != null) {
+                var volumeMatch = true
+                if (volumeThreshold != null) {
                     val endVolume = endCandle.volume ?: 0L
                     if (endVolume < volumeThreshold) {
-                        isMatch = false
+                        volumeMatch = false
                     }
                 }
 
-                if (isMatch) {
+                if (movementMatch && volumeMatch) {
                     val tradingDays = candles.filter { it.epochMillis >= finalStartCandle.epochMillis && it.epochMillis <= endCandle.epochMillis }.size
                     
                     matches += ScanResult(

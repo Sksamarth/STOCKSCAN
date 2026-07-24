@@ -209,22 +209,11 @@ fun ScannerScreen(
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = state.percentage,
-                            onValueChange = viewModel::setPercentage,
-                            label = { Text("Percentage (%)") },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                            singleLine = true,
-                            enabled = !state.loading
-                        )
-                        
                         var universeExpanded by remember { mutableStateOf(false) }
                         ExposedDropdownMenuBox(
                             expanded = universeExpanded,
                             onExpandedChange = { universeExpanded = !universeExpanded },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             OutlinedTextField(
                                 value = state.stockUniverse,
@@ -248,6 +237,49 @@ fun ScannerScreen(
                                             universeExpanded = false
                                         }
                                     )
+                                }
+                            }
+                        }
+                    }
+
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Movement Filter", style = MaterialTheme.typography.labelMedium)
+                            Switch(
+                                checked = state.movementEnabled,
+                                onCheckedChange = viewModel::setMovementEnabled,
+                                enabled = !state.loading
+                            )
+                        }
+
+                        androidx.compose.animation.AnimatedVisibility(visible = state.movementEnabled) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
+                                OutlinedTextField(
+                                    value = state.percentage,
+                                    onValueChange = viewModel::setPercentage,
+                                    label = { Text("Percentage (%)") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                                    singleLine = true,
+                                    enabled = !state.loading
+                                )
+
+                                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                    MovementDirection.entries.forEachIndexed { index, direction ->
+                                        SegmentedButton(
+                                            selected = state.movementDirection == direction,
+                                            onClick = { viewModel.setMovementDirection(direction) },
+                                            shape = SegmentedButtonDefaults.itemShape(index = index, count = MovementDirection.entries.size),
+                                            enabled = !state.loading
+                                        ) {
+                                            Text(direction.label.split(" ").last())
+                                        }
+                                    }
                                 }
                             }
                         }
