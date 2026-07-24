@@ -53,13 +53,15 @@ class MarketRepository @Inject constructor(
                 val high = quote.high?.get(i) ?: continue
                 val low = quote.low?.get(i) ?: continue
                 val close = quote.close?.get(i) ?: continue
+                val volume = result.indicators.quote.firstOrNull()?.volume?.get(i)
                 
                 baseCandles.add(Candle(
                     epochMillis = timestamps[i] * 1000,
                     open = open,
                     high = high,
                     low = low,
-                    close = close
+                    close = close,
+                    volume = volume
                 ))
             }
             

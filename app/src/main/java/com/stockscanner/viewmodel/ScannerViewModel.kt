@@ -38,7 +38,9 @@ data class ScannerUiState(
     val endDate: LocalDate = LocalDate.now(),
     val percentage: String = "10",
     val movementDirection: MovementDirection = MovementDirection.UPSIDE,
-    val stockUniverse: String = "NIFTY_50"
+    val stockUniverse: String = "NIFTY_50",
+    val volumeEnabled: Boolean = false,
+    val targetVolume: String = "100000"
 )
 
 sealed class ScannerUiEvent {
@@ -99,6 +101,14 @@ class ScannerViewModel @Inject constructor(
         _state.value = _state.value.copy(stockUniverse = universe)
     }
 
+    fun setVolumeEnabled(enabled: Boolean) {
+        _state.value = _state.value.copy(volumeEnabled = enabled)
+    }
+
+    fun setTargetVolume(volume: String) {
+        _state.value = _state.value.copy(targetVolume = volume)
+    }
+
     fun runScan() {
         scanJob = viewModelScope.launch {
             val uiState = _state.value
@@ -134,7 +144,8 @@ class ScannerViewModel @Inject constructor(
                         endDate = uiState.endDate,
                         targetPercentage = uiState.percentage.toDoubleOrNull() ?: 0.0,
                         direction = uiState.movementDirection,
-                        universeType = uiState.stockUniverse
+                        universeType = uiState.stockUniverse,
+                        volumeThreshold = if (uiState.volumeEnabled) uiState.targetVolume.toLongOrNull() else null
                     )
                 }
                 

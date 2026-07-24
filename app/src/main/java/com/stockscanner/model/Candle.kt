@@ -5,5 +5,6 @@ data class Candle(
     val open: Double,
     val high: Double,
     val low: Double,
-    val close: Double
+    val close: Double,
+    val volume: Long? = null
 )

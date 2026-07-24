@@ -253,6 +253,35 @@ fun ScannerScreen(
                         }
                     }
 
+                    // Volume Filter Section
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Volume Filter", style = MaterialTheme.typography.labelMedium)
+                            Switch(
+                                checked = state.volumeEnabled,
+                                onCheckedChange = viewModel::setVolumeEnabled,
+                                enabled = !state.loading
+                            )
+                        }
+                        
+                        androidx.compose.animation.AnimatedVisibility(visible = state.volumeEnabled) {
+                            OutlinedTextField(
+                                value = state.targetVolume,
+                                onValueChange = viewModel::setTargetVolume,
+                                label = { Text("Minimum Volume") },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                                singleLine = true,
+                                enabled = !state.loading
+                            )
+                        }
+                    }
+
                     Column {
                         Text("Movement Direction", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {

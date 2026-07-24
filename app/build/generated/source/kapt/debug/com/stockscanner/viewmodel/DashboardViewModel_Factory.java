@@ -2,6 +2,7 @@ package com.stockscanner.viewmodel;
 
 import com.stockscanner.repository.AuthRepository;
 import com.stockscanner.repository.ScanRepository;
+import com.stockscanner.utils.UpdateManager;
 import com.stockscanner.worker.ScannerWorkScheduler;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -32,27 +33,32 @@ public final class DashboardViewModel_Factory implements Factory<DashboardViewMo
 
   private final Provider<ScannerWorkScheduler> schedulerProvider;
 
+  private final Provider<UpdateManager> updateManagerProvider;
+
   public DashboardViewModel_Factory(Provider<AuthRepository> authRepositoryProvider,
       Provider<ScanRepository> scanRepositoryProvider,
-      Provider<ScannerWorkScheduler> schedulerProvider) {
+      Provider<ScannerWorkScheduler> schedulerProvider,
+      Provider<UpdateManager> updateManagerProvider) {
     this.authRepositoryProvider = authRepositoryProvider;
     this.scanRepositoryProvider = scanRepositoryProvider;
     this.schedulerProvider = schedulerProvider;
+    this.updateManagerProvider = updateManagerProvider;
   }
 
   @Override
   public DashboardViewModel get() {
-    return newInstance(authRepositoryProvider.get(), scanRepositoryProvider.get(), schedulerProvider.get());
+    return newInstance(authRepositoryProvider.get(), scanRepositoryProvider.get(), schedulerProvider.get(), updateManagerProvider.get());
   }
 
   public static DashboardViewModel_Factory create(Provider<AuthRepository> authRepositoryProvider,
       Provider<ScanRepository> scanRepositoryProvider,
-      Provider<ScannerWorkScheduler> schedulerProvider) {
-    return new DashboardViewModel_Factory(authRepositoryProvider, scanRepositoryProvider, schedulerProvider);
+      Provider<ScannerWorkScheduler> schedulerProvider,
+      Provider<UpdateManager> updateManagerProvider) {
+    return new DashboardViewModel_Factory(authRepositoryProvider, scanRepositoryProvider, schedulerProvider, updateManagerProvider);
   }
 
   public static DashboardViewModel newInstance(AuthRepository authRepository,
-      ScanRepository scanRepository, ScannerWorkScheduler scheduler) {
-    return new DashboardViewModel(authRepository, scanRepository, scheduler);
+      ScanRepository scanRepository, ScannerWorkScheduler scheduler, UpdateManager updateManager) {
+    return new DashboardViewModel(authRepository, scanRepository, scheduler, updateManager);
   }
 }

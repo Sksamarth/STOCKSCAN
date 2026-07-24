@@ -189,7 +189,8 @@ class ScanRepository @Inject constructor(
         endDate: LocalDate,
         targetPercentage: Double,
         direction: com.stockscanner.viewmodel.MovementDirection,
-        universeType: String
+        universeType: String,
+        volumeThreshold: Long? = null
     ): List<ScanResult> {
         ensureWatchlistLoaded(universeType)
         resultDao.clearAll()
@@ -238,7 +239,8 @@ class ScanRepository @Inject constructor(
                         open = quote.open?.get(i) ?: 0.0,
                         high = quote.high?.get(i) ?: 0.0,
                         low = quote.low?.get(i) ?: 0.0,
-                        close = c
+                        close = c,
+                        volume = quote.volume?.get(i)
                     )
                 }.sortedBy { it.epochMillis }
 
@@ -301,6 +303,14 @@ class ScanRepository @Inject constructor(
                     }
                     com.stockscanner.viewmodel.MovementDirection.BOTH -> {
                         if (absPct >= targetPercentage) isMatch = true
+                    }
+                }
+
+                // Apply Volume Filter
+                if (isMatch && volumeThreshold != null) {
+                    val endVolume = endCandle.volume ?: 0L
+                    if (endVolume < volumeThreshold) {
+                        isMatch = false
                     }
                 }
 
