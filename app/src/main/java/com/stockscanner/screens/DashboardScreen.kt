@@ -95,6 +95,30 @@ fun DashboardScreen(
                 )
             }
 
+            // Update Notification
+            if (state.updateUrl != null) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                        shape = RoundedCornerShape(16.dp),
+                        onClick = { viewModel.openUpdateLink() }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(Icons.Default.Notifications, null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("New Version Available!", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
+                                Text("Tap here to download and update your app.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onErrorContainer)
+                            }
+                        }
+                    }
+                }
+            }
+
             // Stats Section
             item {
                 Text(

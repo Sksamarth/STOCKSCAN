@@ -21,14 +21,16 @@ data class DashboardUiState(
     val hammerCount: Int = 0,
     val invertedHammerCount: Int = 0,
     val pinBarCount: Int = 0,
-    val firstFiveRedCount: Int = 0
+    val firstFiveRedCount: Int = 0,
+    val updateUrl: String? = null
 )
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val scanRepository: ScanRepository,
-    private val scheduler: ScannerWorkScheduler
+    private val scheduler: ScannerWorkScheduler,
+    private val updateManager: com.stockscanner.utils.UpdateManager
 ) : ViewModel() {
     private val _state = MutableStateFlow(DashboardUiState())
     val state: StateFlow<DashboardUiState> = _state.asStateFlow()
@@ -36,6 +38,20 @@ class DashboardViewModel @Inject constructor(
     init {
         scheduler.scheduleDefaultWorkers()
         refresh()
+        checkForUpdates()
+    }
+
+    private fun checkForUpdates() {
+        viewModelScope.launch {
+            val url = updateManager.checkForUpdates()
+            _state.value = _state.value.copy(updateUrl = url)
+        }
+    }
+
+    fun openUpdateLink() {
+        _state.value.updateUrl?.let {
+            updateManager.openUpdateLink(it)
+        }
     }
 
     fun refresh() {

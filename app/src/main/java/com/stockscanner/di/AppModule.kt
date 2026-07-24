@@ -67,4 +67,15 @@ object AppModule {
             .build()
             .create(YahooFinanceApi::class.java)
     }
+
+    @Provides
+    @Singleton
+    fun provideGitHubApi(client: OkHttpClient): com.stockscanner.network.GitHubApi {
+        return Retrofit.Builder()
+            .baseUrl("https://api.github.com/")
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(com.stockscanner.network.GitHubApi::class.java)
+    }
 }
