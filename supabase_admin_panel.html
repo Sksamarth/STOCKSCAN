@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RScan Professional Admin Panel</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #0d1117; color: #c9d1d9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card { background-color: #161b22; border: 1px solid #30363d; border-radius: 10px; color: #c9d1d9; }
+        .form-control { background-color: #0d1117; border: 1px solid #30363d; color: #c9d1d9; }
+        .form-control:focus { background-color: #0d1117; color: #c9d1d9; border-color: #58a6ff; box-shadow: none; }
+        .btn-primary { background-color: #238636; border: none; font-weight: bold; }
+        .btn-primary:hover { background-color: #2ea043; }
+        .table { color: #c9d1d9; border-color: #30363d; }
+        .status-blocked { color: #f85149; font-weight: bold; }
+        .status-active { color: #3fb950; font-weight: bold; }
+        #diag-log {
+            background: #000;
+            color: #0dfd0d;
+            font-family: monospace;
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-top: 15px;
+            border: 1px solid #30363d;
+            height: 250px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+
+                <div id="login-section">
+                    <div class="card p-5 shadow">
+                        <h2 class="text-center mb-4">RScan Admin Access</h2>
+                        <div class="alert alert-warning small">
+                            <strong>Step 1:</strong> Go to Supabase Dashboard -> Settings -> API.<br>
+                            <strong>Step 2:</strong> Find <b>service_role</b> key (NOT the anon key).<br>
+                            <strong>Step 3:</strong> Paste it below.
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Service Role Secret Key</label>
+                            <input type="password" id="sb-key" class="form-control form-control-lg" placeholder="Enter key starting with eyJhbGc...">
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button id="connect-btn" onclick="startDeepConnect()" class="btn btn-primary btn-lg">Unlock Admin Dashboard</button>
+                        </div>
+
+                        <div id="diag-log">> System initialized. Waiting for key...</div>
+                    </div>
+                </div>
+
+                <div id="admin-section" style="display:none;">
+                    <div class="card p-4 mb-4">
+                        <h4>Create New Trader</h4>
+                        <div class="row g-2 mt-2">
+                            <div class="col-md-4"><input type="text" id="t-name" class="form-control" placeholder="Full Name"></div>
+                            <div class="col-md-4"><input type="email" id="t-email" class="form-control" placeholder="Email Address"></div>
+                            <div class="col-md-3"><input type="text" id="t-pass" class="form-control" placeholder="Password"></div>
+                            <div class="col-md-1"><button onclick="addNewUser()" class="btn btn-success w-100">Add</button></div>
+                        </div>
+                    </div>
+
+                    <div class="card p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4>Current Traders</h4>
+                            <div>
+                                <span id="user-count" class="badge bg-secondary me-2"></span>
+                                <button onclick="fetchUsers()" class="btn btn-sm btn-outline-light">Refresh List</button>
+                                <button onclick="location.reload()" class="btn btn-sm btn-outline-danger ms-2">Logout</button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="user-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const url = "https://ijjwvubddbtwdedqtixs.supabase.co";
+        let adminClient;
+
+        function log(msg, color = 'white') {
+            const diag = document.getElementById('diag-log');
+            const entry = document.createElement('div');
+            if (color === 'red') entry.style.color = '#ff6b6b';
+            if (color === 'green') entry.style.color = '#3fb950';
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            diag.appendChild(entry);
+            diag.scrollTop = diag.scrollHeight;
+        }
+
+        async function startDeepConnect() {
+            const key = document.getElementById('sb-key').value.trim();
+            const btn = document.getElementById('connect-btn');
+
+            if (!key) { alert("Please paste the key first."); return; }
+
+            log("--- NEW CONNECTION TEST STARTING ---");
+            log("Project URL: " + url);
+
+            // KEY FORMAT CHECK
+            if (key.length < 50) {
+                log("ERROR: Key looks too short. Are you sure this is the full key?", "red");
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Verifying Key...";
+
+            try {
+                log("Initializing Client...");
+                adminClient = window.supabase.createClient(url, key, {
+                    auth: { persistSession: false }
+                });
+
+                log("Requesting user list from Supabase Auth Admin API...");
+                const { data, error } = await adminClient.auth.admin.listUsers();
+
+                if (error) {
+                    log("SUPABASE REJECTED THE KEY: " + error.message, "red");
+                    if (error.message.includes('JWT')) {
+                        log("HINT: This error means the key is invalid or incomplete.", "red");
+                    }
+                    throw error;
+                }
+
+                log("PERMISSION GRANTED. Found " + data.users.length + " users.", "green");
+                document.getElementById('login-section').style.display = 'none';
+                document.getElementById('admin-section').style.display = 'block';
+                renderList(data.users);
+
+            } catch (e) {
+                log("FATAL ERROR: " + e.message, "red");
+                if (e.message.includes('fetch')) {
+                    log("NETWORK ERROR: Check your internet or CORS settings.", "red");
+                    log("FIX: Make sure you are using 'npx serve' as instructed.", "red");
+                }
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Unlock Admin Dashboard";
+            }
+        }
+
+        async function fetchUsers() {
+            log("Refreshing...");
+            const { data } = await adminClient.auth.admin.listUsers();
+            if (data) renderList(data.users);
+        }
+
+        function renderList(users) {
+            const tbody = document.getElementById('user-table-body');
+            document.getElementById('user-count').textContent = users.length + ' Traders';
+            tbody.innerHTML = '';
+            users.forEach(u => {
+                const isBanned = u.banned_until && new Date(u.banned_until) > new Date();
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${u.user_metadata?.user_name || 'N/A'}</strong></td>
+                        <td>${u.email}</td>
+                        <td><span class="badge ${isBanned ? 'bg-danger' : 'bg-success'}">${isBanned ? 'BANNED' : 'ACTIVE'}</span></td>
+                        <td>
+                            <button onclick="toggleBan('${u.id}', ${isBanned})" class="btn btn-sm ${isBanned ? 'btn-success' : 'btn-danger'}">
+                                ${isBanned ? 'Unban' : 'Ban'}
+                            </button>
+                            <button onclick="deleteTrader('${u.id}')" class="btn btn-sm btn-link text-danger">Delete</button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        async function addNewUser() {
+            const n = document.getElementById('t-name').value;
+            const e = document.getElementById('t-email').value;
+            const p = document.getElementById('t-pass').value;
+            if(!n || !e || !p) return;
+
+            log(`Creating account for ${e}...`);
+            const { error } = await adminClient.auth.admin.createUser({
+                email: e, password: p, user_metadata: { user_name: n }, email_confirm: true
+            });
+            if (error) { log("ERROR: " + error.message, "red"); alert(error.message); }
+            else { alert("Account Created! They can log in now."); fetchUsers(); }
+        }
+
+        async function toggleBan(id, isBanned) {
+            await adminClient.auth.admin.updateUserById(id, { ban_duration: isBanned ? 'none' : '876000h' });
+            fetchUsers();
+        }
+
+        async function deleteTrader(id) {
+            if(confirm("Delete forever?")) {
+                await adminClient.auth.admin.deleteUser(id);
+                fetchUsers();
+            }
+        }
+    </script>
+</body>
+</html>

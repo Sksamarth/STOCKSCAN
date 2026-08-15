@@ -27,5 +27,9 @@ data class ScanResultEntity(
     val endClose: Double? = null,
     val percentageChange: Double? = null,
     val direction: String? = null,
-    val tradingDays: Int? = null
+    val tradingDays: Int? = null,
+    val fastEma: Double? = null,
+    val slowEma: Double? = null,
+    val volume: Long? = null,
+    val avgVolume: Double? = null
 )

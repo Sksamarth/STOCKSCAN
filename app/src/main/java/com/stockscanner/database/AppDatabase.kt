@@ -18,7 +18,7 @@ import com.stockscanner.entity.WatchlistStockEntity
         NotificationHistoryEntity::class,
         UserPreferenceEntity::class
     ],
-    version = 6,
+    version = 14,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

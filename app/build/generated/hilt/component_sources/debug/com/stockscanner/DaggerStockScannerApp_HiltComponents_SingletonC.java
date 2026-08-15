@@ -26,6 +26,7 @@ import com.stockscanner.di.AppModule_ProvideScanResultDaoFactory;
 import com.stockscanner.di.AppModule_ProvideUserPreferenceDaoFactory;
 import com.stockscanner.di.AppModule_ProvideWatchlistDaoFactory;
 import com.stockscanner.di.AppModule_ProvideYahooFinanceApiFactory;
+import com.stockscanner.di.SupabaseModule_ProvideSupabaseClientFactory;
 import com.stockscanner.network.GitHubApi;
 import com.stockscanner.network.YahooFinanceApi;
 import com.stockscanner.notification.StockNotificationManager;
@@ -34,8 +35,12 @@ import com.stockscanner.repository.MarketRepository;
 import com.stockscanner.repository.ScanRepository;
 import com.stockscanner.utils.SecureSessionStore;
 import com.stockscanner.utils.UpdateManager;
+import com.stockscanner.viewmodel.AuthViewModel;
+import com.stockscanner.viewmodel.AuthViewModel_HiltModules;
 import com.stockscanner.viewmodel.DashboardViewModel;
 import com.stockscanner.viewmodel.DashboardViewModel_HiltModules;
+import com.stockscanner.viewmodel.MainViewModel;
+import com.stockscanner.viewmodel.MainViewModel_HiltModules;
 import com.stockscanner.viewmodel.ResultsViewModel;
 import com.stockscanner.viewmodel.ResultsViewModel_HiltModules;
 import com.stockscanner.viewmodel.ScannerViewModel;
@@ -71,6 +76,7 @@ import dagger.internal.MapBuilder;
 import dagger.internal.Preconditions;
 import dagger.internal.Provider;
 import dagger.internal.SingleCheck;
+import io.github.jan.supabase.SupabaseClient;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -401,6 +407,7 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
 
     @Override
     public void injectMainActivity(MainActivity mainActivity) {
+      injectMainActivity2(mainActivity);
     }
 
     @Override
@@ -410,7 +417,7 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
 
     @Override
     public Map<Class<?>, Boolean> getViewModelKeys() {
-      return LazyClassKeyMap.<Boolean>of(MapBuilder.<String, Boolean>newMapBuilder(5).put(LazyClassKeyProvider.com_stockscanner_viewmodel_DashboardViewModel, DashboardViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stockscanner_viewmodel_ResultsViewModel, ResultsViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stockscanner_viewmodel_ScannerViewModel, ScannerViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stockscanner_viewmodel_SettingsViewModel, SettingsViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stockscanner_viewmodel_SplashViewModel, SplashViewModel_HiltModules.KeyModule.provide()).build());
+      return LazyClassKeyMap.<Boolean>of(MapBuilder.<String, Boolean>newMapBuilder(7).put(LazyClassKeyProvider.com_stockscanner_viewmodel_AuthViewModel, AuthViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stockscanner_viewmodel_DashboardViewModel, DashboardViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stockscanner_viewmodel_MainViewModel, MainViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stockscanner_viewmodel_ResultsViewModel, ResultsViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stockscanner_viewmodel_ScannerViewModel, ScannerViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stockscanner_viewmodel_SettingsViewModel, SettingsViewModel_HiltModules.KeyModule.provide()).put(LazyClassKeyProvider.com_stockscanner_viewmodel_SplashViewModel, SplashViewModel_HiltModules.KeyModule.provide()).build());
     }
 
     @Override
@@ -428,32 +435,48 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
       return new ViewCBuilder(singletonCImpl, activityRetainedCImpl, activityCImpl);
     }
 
+    @CanIgnoreReturnValue
+    private MainActivity injectMainActivity2(MainActivity instance) {
+      MainActivity_MembersInjector.injectAuthRepository(instance, singletonCImpl.authRepositoryProvider.get());
+      return instance;
+    }
+
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
       static String com_stockscanner_viewmodel_SplashViewModel = "com.stockscanner.viewmodel.SplashViewModel";
 
-      static String com_stockscanner_viewmodel_SettingsViewModel = "com.stockscanner.viewmodel.SettingsViewModel";
+      static String com_stockscanner_viewmodel_DashboardViewModel = "com.stockscanner.viewmodel.DashboardViewModel";
 
-      static String com_stockscanner_viewmodel_ResultsViewModel = "com.stockscanner.viewmodel.ResultsViewModel";
+      static String com_stockscanner_viewmodel_AuthViewModel = "com.stockscanner.viewmodel.AuthViewModel";
 
       static String com_stockscanner_viewmodel_ScannerViewModel = "com.stockscanner.viewmodel.ScannerViewModel";
 
-      static String com_stockscanner_viewmodel_DashboardViewModel = "com.stockscanner.viewmodel.DashboardViewModel";
+      static String com_stockscanner_viewmodel_ResultsViewModel = "com.stockscanner.viewmodel.ResultsViewModel";
+
+      static String com_stockscanner_viewmodel_SettingsViewModel = "com.stockscanner.viewmodel.SettingsViewModel";
+
+      static String com_stockscanner_viewmodel_MainViewModel = "com.stockscanner.viewmodel.MainViewModel";
 
       @KeepFieldType
       SplashViewModel com_stockscanner_viewmodel_SplashViewModel2;
 
       @KeepFieldType
-      SettingsViewModel com_stockscanner_viewmodel_SettingsViewModel2;
+      DashboardViewModel com_stockscanner_viewmodel_DashboardViewModel2;
 
       @KeepFieldType
-      ResultsViewModel com_stockscanner_viewmodel_ResultsViewModel2;
+      AuthViewModel com_stockscanner_viewmodel_AuthViewModel2;
 
       @KeepFieldType
       ScannerViewModel com_stockscanner_viewmodel_ScannerViewModel2;
 
       @KeepFieldType
-      DashboardViewModel com_stockscanner_viewmodel_DashboardViewModel2;
+      ResultsViewModel com_stockscanner_viewmodel_ResultsViewModel2;
+
+      @KeepFieldType
+      SettingsViewModel com_stockscanner_viewmodel_SettingsViewModel2;
+
+      @KeepFieldType
+      MainViewModel com_stockscanner_viewmodel_MainViewModel2;
     }
   }
 
@@ -464,7 +487,11 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
 
     private final ViewModelCImpl viewModelCImpl = this;
 
+    private Provider<AuthViewModel> authViewModelProvider;
+
     private Provider<DashboardViewModel> dashboardViewModelProvider;
+
+    private Provider<MainViewModel> mainViewModelProvider;
 
     private Provider<ResultsViewModel> resultsViewModelProvider;
 
@@ -487,16 +514,18 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
     @SuppressWarnings("unchecked")
     private void initialize(final SavedStateHandle savedStateHandleParam,
         final ViewModelLifecycle viewModelLifecycleParam) {
-      this.dashboardViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 0);
-      this.resultsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 1);
-      this.scannerViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 2);
-      this.settingsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 3);
-      this.splashViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 4);
+      this.authViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 0);
+      this.dashboardViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 1);
+      this.mainViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 2);
+      this.resultsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 3);
+      this.scannerViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 4);
+      this.settingsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 5);
+      this.splashViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 6);
     }
 
     @Override
     public Map<Class<?>, javax.inject.Provider<ViewModel>> getHiltViewModelMap() {
-      return LazyClassKeyMap.<javax.inject.Provider<ViewModel>>of(MapBuilder.<String, javax.inject.Provider<ViewModel>>newMapBuilder(5).put(LazyClassKeyProvider.com_stockscanner_viewmodel_DashboardViewModel, ((Provider) dashboardViewModelProvider)).put(LazyClassKeyProvider.com_stockscanner_viewmodel_ResultsViewModel, ((Provider) resultsViewModelProvider)).put(LazyClassKeyProvider.com_stockscanner_viewmodel_ScannerViewModel, ((Provider) scannerViewModelProvider)).put(LazyClassKeyProvider.com_stockscanner_viewmodel_SettingsViewModel, ((Provider) settingsViewModelProvider)).put(LazyClassKeyProvider.com_stockscanner_viewmodel_SplashViewModel, ((Provider) splashViewModelProvider)).build());
+      return LazyClassKeyMap.<javax.inject.Provider<ViewModel>>of(MapBuilder.<String, javax.inject.Provider<ViewModel>>newMapBuilder(7).put(LazyClassKeyProvider.com_stockscanner_viewmodel_AuthViewModel, ((Provider) authViewModelProvider)).put(LazyClassKeyProvider.com_stockscanner_viewmodel_DashboardViewModel, ((Provider) dashboardViewModelProvider)).put(LazyClassKeyProvider.com_stockscanner_viewmodel_MainViewModel, ((Provider) mainViewModelProvider)).put(LazyClassKeyProvider.com_stockscanner_viewmodel_ResultsViewModel, ((Provider) resultsViewModelProvider)).put(LazyClassKeyProvider.com_stockscanner_viewmodel_ScannerViewModel, ((Provider) scannerViewModelProvider)).put(LazyClassKeyProvider.com_stockscanner_viewmodel_SettingsViewModel, ((Provider) settingsViewModelProvider)).put(LazyClassKeyProvider.com_stockscanner_viewmodel_SplashViewModel, ((Provider) splashViewModelProvider)).build());
     }
 
     @Override
@@ -506,30 +535,40 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
 
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
-      static String com_stockscanner_viewmodel_ScannerViewModel = "com.stockscanner.viewmodel.ScannerViewModel";
+      static String com_stockscanner_viewmodel_DashboardViewModel = "com.stockscanner.viewmodel.DashboardViewModel";
 
       static String com_stockscanner_viewmodel_SplashViewModel = "com.stockscanner.viewmodel.SplashViewModel";
 
-      static String com_stockscanner_viewmodel_DashboardViewModel = "com.stockscanner.viewmodel.DashboardViewModel";
-
       static String com_stockscanner_viewmodel_ResultsViewModel = "com.stockscanner.viewmodel.ResultsViewModel";
+
+      static String com_stockscanner_viewmodel_AuthViewModel = "com.stockscanner.viewmodel.AuthViewModel";
+
+      static String com_stockscanner_viewmodel_ScannerViewModel = "com.stockscanner.viewmodel.ScannerViewModel";
 
       static String com_stockscanner_viewmodel_SettingsViewModel = "com.stockscanner.viewmodel.SettingsViewModel";
 
-      @KeepFieldType
-      ScannerViewModel com_stockscanner_viewmodel_ScannerViewModel2;
-
-      @KeepFieldType
-      SplashViewModel com_stockscanner_viewmodel_SplashViewModel2;
+      static String com_stockscanner_viewmodel_MainViewModel = "com.stockscanner.viewmodel.MainViewModel";
 
       @KeepFieldType
       DashboardViewModel com_stockscanner_viewmodel_DashboardViewModel2;
 
       @KeepFieldType
+      SplashViewModel com_stockscanner_viewmodel_SplashViewModel2;
+
+      @KeepFieldType
       ResultsViewModel com_stockscanner_viewmodel_ResultsViewModel2;
 
       @KeepFieldType
+      AuthViewModel com_stockscanner_viewmodel_AuthViewModel2;
+
+      @KeepFieldType
+      ScannerViewModel com_stockscanner_viewmodel_ScannerViewModel2;
+
+      @KeepFieldType
       SettingsViewModel com_stockscanner_viewmodel_SettingsViewModel2;
+
+      @KeepFieldType
+      MainViewModel com_stockscanner_viewmodel_MainViewModel2;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
@@ -553,19 +592,25 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
       @Override
       public T get() {
         switch (id) {
-          case 0: // com.stockscanner.viewmodel.DashboardViewModel 
+          case 0: // com.stockscanner.viewmodel.AuthViewModel 
+          return (T) new AuthViewModel(singletonCImpl.authRepositoryProvider.get());
+
+          case 1: // com.stockscanner.viewmodel.DashboardViewModel 
           return (T) new DashboardViewModel(singletonCImpl.authRepositoryProvider.get(), singletonCImpl.scanRepositoryProvider.get(), singletonCImpl.scannerWorkSchedulerProvider.get(), singletonCImpl.updateManagerProvider.get());
 
-          case 1: // com.stockscanner.viewmodel.ResultsViewModel 
+          case 2: // com.stockscanner.viewmodel.MainViewModel 
+          return (T) new MainViewModel(singletonCImpl.authRepositoryProvider.get());
+
+          case 3: // com.stockscanner.viewmodel.ResultsViewModel 
           return (T) new ResultsViewModel(singletonCImpl.scanRepositoryProvider.get());
 
-          case 2: // com.stockscanner.viewmodel.ScannerViewModel 
+          case 4: // com.stockscanner.viewmodel.ScannerViewModel 
           return (T) new ScannerViewModel(singletonCImpl.scanRepositoryProvider.get(), singletonCImpl.stockNotificationManagerProvider.get());
 
-          case 3: // com.stockscanner.viewmodel.SettingsViewModel 
+          case 5: // com.stockscanner.viewmodel.SettingsViewModel 
           return (T) new SettingsViewModel(singletonCImpl.scanRepositoryProvider.get());
 
-          case 4: // com.stockscanner.viewmodel.SplashViewModel 
+          case 6: // com.stockscanner.viewmodel.SplashViewModel 
           return (T) new SplashViewModel(singletonCImpl.authRepositoryProvider.get());
 
           default: throw new AssertionError(id);
@@ -658,15 +703,17 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
 
     private Provider<ScanRepository> scanRepositoryProvider;
 
+    private Provider<SecureSessionStore> secureSessionStoreProvider;
+
+    private Provider<SupabaseClient> provideSupabaseClientProvider;
+
+    private Provider<AuthRepository> authRepositoryProvider;
+
     private Provider<StockNotificationManager> stockNotificationManagerProvider;
 
     private Provider<ScannerWorkScheduler> scannerWorkSchedulerProvider;
 
     private Provider<ScannerWorker_AssistedFactory> scannerWorker_AssistedFactoryProvider;
-
-    private Provider<SecureSessionStore> secureSessionStoreProvider;
-
-    private Provider<AuthRepository> authRepositoryProvider;
 
     private Provider<GitHubApi> provideGitHubApiProvider;
 
@@ -710,13 +757,14 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
       this.provideYahooFinanceApiProvider = DoubleCheck.provider(new SwitchingProvider<YahooFinanceApi>(singletonCImpl, 4));
       this.marketRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<MarketRepository>(singletonCImpl, 3));
       this.scanRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<ScanRepository>(singletonCImpl, 1));
-      this.stockNotificationManagerProvider = DoubleCheck.provider(new SwitchingProvider<StockNotificationManager>(singletonCImpl, 6));
-      this.scannerWorkSchedulerProvider = DoubleCheck.provider(new SwitchingProvider<ScannerWorkScheduler>(singletonCImpl, 7));
+      this.secureSessionStoreProvider = DoubleCheck.provider(new SwitchingProvider<SecureSessionStore>(singletonCImpl, 7));
+      this.provideSupabaseClientProvider = DoubleCheck.provider(new SwitchingProvider<SupabaseClient>(singletonCImpl, 8));
+      this.authRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<AuthRepository>(singletonCImpl, 6));
+      this.stockNotificationManagerProvider = DoubleCheck.provider(new SwitchingProvider<StockNotificationManager>(singletonCImpl, 9));
+      this.scannerWorkSchedulerProvider = DoubleCheck.provider(new SwitchingProvider<ScannerWorkScheduler>(singletonCImpl, 10));
       this.scannerWorker_AssistedFactoryProvider = SingleCheck.provider(new SwitchingProvider<ScannerWorker_AssistedFactory>(singletonCImpl, 0));
-      this.secureSessionStoreProvider = DoubleCheck.provider(new SwitchingProvider<SecureSessionStore>(singletonCImpl, 9));
-      this.authRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<AuthRepository>(singletonCImpl, 8));
-      this.provideGitHubApiProvider = DoubleCheck.provider(new SwitchingProvider<GitHubApi>(singletonCImpl, 11));
-      this.updateManagerProvider = DoubleCheck.provider(new SwitchingProvider<UpdateManager>(singletonCImpl, 10));
+      this.provideGitHubApiProvider = DoubleCheck.provider(new SwitchingProvider<GitHubApi>(singletonCImpl, 12));
+      this.updateManagerProvider = DoubleCheck.provider(new SwitchingProvider<UpdateManager>(singletonCImpl, 11));
     }
 
     @Override
@@ -764,7 +812,7 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
           return (T) new ScannerWorker_AssistedFactory() {
             @Override
             public ScannerWorker create(Context context, WorkerParameters params) {
-              return new ScannerWorker(context, params, singletonCImpl.scanRepositoryProvider.get(), singletonCImpl.stockNotificationManagerProvider.get(), singletonCImpl.scannerWorkSchedulerProvider.get());
+              return new ScannerWorker(context, params, singletonCImpl.scanRepositoryProvider.get(), singletonCImpl.authRepositoryProvider.get(), singletonCImpl.stockNotificationManagerProvider.get(), singletonCImpl.scannerWorkSchedulerProvider.get());
             }
           };
 
@@ -783,22 +831,25 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
           case 5: // okhttp3.OkHttpClient 
           return (T) AppModule_ProvideOkHttpClientFactory.provideOkHttpClient();
 
-          case 6: // com.stockscanner.notification.StockNotificationManager 
-          return (T) new StockNotificationManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.notificationHistoryDao());
+          case 6: // com.stockscanner.repository.AuthRepository 
+          return (T) new AuthRepository(singletonCImpl.secureSessionStoreProvider.get(), singletonCImpl.provideSupabaseClientProvider.get());
 
-          case 7: // com.stockscanner.worker.ScannerWorkScheduler 
-          return (T) new ScannerWorkScheduler(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
-
-          case 8: // com.stockscanner.repository.AuthRepository 
-          return (T) new AuthRepository(singletonCImpl.secureSessionStoreProvider.get());
-
-          case 9: // com.stockscanner.utils.SecureSessionStore 
+          case 7: // com.stockscanner.utils.SecureSessionStore 
           return (T) new SecureSessionStore(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
 
-          case 10: // com.stockscanner.utils.UpdateManager 
+          case 8: // io.github.jan.supabase.SupabaseClient 
+          return (T) SupabaseModule_ProvideSupabaseClientFactory.provideSupabaseClient();
+
+          case 9: // com.stockscanner.notification.StockNotificationManager 
+          return (T) new StockNotificationManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.notificationHistoryDao());
+
+          case 10: // com.stockscanner.worker.ScannerWorkScheduler 
+          return (T) new ScannerWorkScheduler(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
+
+          case 11: // com.stockscanner.utils.UpdateManager 
           return (T) new UpdateManager(singletonCImpl.provideGitHubApiProvider.get(), ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
 
-          case 11: // com.stockscanner.network.GitHubApi 
+          case 12: // com.stockscanner.network.GitHubApi 
           return (T) AppModule_ProvideGitHubApiFactory.provideGitHubApi(singletonCImpl.provideOkHttpClientProvider.get());
 
           default: throw new AssertionError(id);

@@ -12,8 +12,11 @@ import androidx.core.content.ContextCompat
 import com.stockscanner.navigation.StockScannerNavHost
 import com.stockscanner.ui.theme.StockScannerTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 
 object OAuthCallbackBus {
     val codes = MutableSharedFlow<String>(
@@ -34,11 +37,15 @@ object AppIntentBus {
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private var openResultsOnLaunch: Boolean = false
+    
+    @javax.inject.Inject
+    lateinit var authRepository: com.stockscanner.repository.AuthRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestNotificationPermissionIfNeeded()
         openResultsOnLaunch = intent?.getBooleanExtra("open_results", false) == true
+        intent?.let { CoroutineScope(Dispatchers.IO).launch { authRepository.handleDeepLink(it) } }
         handleOauthCallback(intent?.data)
         setContent {
             StockScannerTheme {
@@ -53,6 +60,7 @@ class MainActivity : ComponentActivity() {
         if (openResultsOnLaunch) {
             AppIntentBus.openResultsRequests.tryEmit(Unit)
         }
+        CoroutineScope(Dispatchers.IO).launch { authRepository.handleDeepLink(intent) }
         handleOauthCallback(intent.data)
     }
 

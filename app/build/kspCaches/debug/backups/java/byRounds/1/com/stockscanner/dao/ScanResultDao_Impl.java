@@ -45,7 +45,7 @@ public final class ScanResultDao_Impl implements ScanResultDao {
       @Override
       @NonNull
       protected String createQuery() {
-        return "INSERT OR IGNORE INTO `scan_results` (`id`,`symbol`,`pattern`,`timeframe`,`detectedAtMillis`,`currentPrice`,`openPrice`,`closePrice`,`candleTimeMillis`,`dedupeKey`,`companyName`,`isin`,`startDate`,`endDate`,`startClose`,`endClose`,`percentageChange`,`direction`,`tradingDays`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return "INSERT OR IGNORE INTO `scan_results` (`id`,`symbol`,`pattern`,`timeframe`,`detectedAtMillis`,`currentPrice`,`openPrice`,`closePrice`,`candleTimeMillis`,`dedupeKey`,`companyName`,`isin`,`startDate`,`endDate`,`startClose`,`endClose`,`percentageChange`,`direction`,`tradingDays`,`fastEma`,`slowEma`,`volume`,`avgVolume`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
       }
 
       @Override
@@ -113,6 +113,26 @@ public final class ScanResultDao_Impl implements ScanResultDao {
           statement.bindNull(19);
         } else {
           statement.bindLong(19, entity.getTradingDays());
+        }
+        if (entity.getFastEma() == null) {
+          statement.bindNull(20);
+        } else {
+          statement.bindDouble(20, entity.getFastEma());
+        }
+        if (entity.getSlowEma() == null) {
+          statement.bindNull(21);
+        } else {
+          statement.bindDouble(21, entity.getSlowEma());
+        }
+        if (entity.getVolume() == null) {
+          statement.bindNull(22);
+        } else {
+          statement.bindLong(22, entity.getVolume());
+        }
+        if (entity.getAvgVolume() == null) {
+          statement.bindNull(23);
+        } else {
+          statement.bindDouble(23, entity.getAvgVolume());
         }
       }
     };
@@ -197,6 +217,10 @@ public final class ScanResultDao_Impl implements ScanResultDao {
           final int _cursorIndexOfPercentageChange = CursorUtil.getColumnIndexOrThrow(_cursor, "percentageChange");
           final int _cursorIndexOfDirection = CursorUtil.getColumnIndexOrThrow(_cursor, "direction");
           final int _cursorIndexOfTradingDays = CursorUtil.getColumnIndexOrThrow(_cursor, "tradingDays");
+          final int _cursorIndexOfFastEma = CursorUtil.getColumnIndexOrThrow(_cursor, "fastEma");
+          final int _cursorIndexOfSlowEma = CursorUtil.getColumnIndexOrThrow(_cursor, "slowEma");
+          final int _cursorIndexOfVolume = CursorUtil.getColumnIndexOrThrow(_cursor, "volume");
+          final int _cursorIndexOfAvgVolume = CursorUtil.getColumnIndexOrThrow(_cursor, "avgVolume");
           final List<ScanResultEntity> _result = new ArrayList<ScanResultEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final ScanResultEntity _item;
@@ -282,7 +306,31 @@ public final class ScanResultDao_Impl implements ScanResultDao {
             } else {
               _tmpTradingDays = _cursor.getInt(_cursorIndexOfTradingDays);
             }
-            _item = new ScanResultEntity(_tmpId,_tmpSymbol,_tmpPattern,_tmpTimeframe,_tmpDetectedAtMillis,_tmpCurrentPrice,_tmpOpenPrice,_tmpClosePrice,_tmpCandleTimeMillis,_tmpDedupeKey,_tmpCompanyName,_tmpIsin,_tmpStartDate,_tmpEndDate,_tmpStartClose,_tmpEndClose,_tmpPercentageChange,_tmpDirection,_tmpTradingDays);
+            final Double _tmpFastEma;
+            if (_cursor.isNull(_cursorIndexOfFastEma)) {
+              _tmpFastEma = null;
+            } else {
+              _tmpFastEma = _cursor.getDouble(_cursorIndexOfFastEma);
+            }
+            final Double _tmpSlowEma;
+            if (_cursor.isNull(_cursorIndexOfSlowEma)) {
+              _tmpSlowEma = null;
+            } else {
+              _tmpSlowEma = _cursor.getDouble(_cursorIndexOfSlowEma);
+            }
+            final Long _tmpVolume;
+            if (_cursor.isNull(_cursorIndexOfVolume)) {
+              _tmpVolume = null;
+            } else {
+              _tmpVolume = _cursor.getLong(_cursorIndexOfVolume);
+            }
+            final Double _tmpAvgVolume;
+            if (_cursor.isNull(_cursorIndexOfAvgVolume)) {
+              _tmpAvgVolume = null;
+            } else {
+              _tmpAvgVolume = _cursor.getDouble(_cursorIndexOfAvgVolume);
+            }
+            _item = new ScanResultEntity(_tmpId,_tmpSymbol,_tmpPattern,_tmpTimeframe,_tmpDetectedAtMillis,_tmpCurrentPrice,_tmpOpenPrice,_tmpClosePrice,_tmpCandleTimeMillis,_tmpDedupeKey,_tmpCompanyName,_tmpIsin,_tmpStartDate,_tmpEndDate,_tmpStartClose,_tmpEndClose,_tmpPercentageChange,_tmpDirection,_tmpTradingDays,_tmpFastEma,_tmpSlowEma,_tmpVolume,_tmpAvgVolume);
             _result.add(_item);
           }
           return _result;
@@ -328,6 +376,10 @@ public final class ScanResultDao_Impl implements ScanResultDao {
           final int _cursorIndexOfPercentageChange = CursorUtil.getColumnIndexOrThrow(_cursor, "percentageChange");
           final int _cursorIndexOfDirection = CursorUtil.getColumnIndexOrThrow(_cursor, "direction");
           final int _cursorIndexOfTradingDays = CursorUtil.getColumnIndexOrThrow(_cursor, "tradingDays");
+          final int _cursorIndexOfFastEma = CursorUtil.getColumnIndexOrThrow(_cursor, "fastEma");
+          final int _cursorIndexOfSlowEma = CursorUtil.getColumnIndexOrThrow(_cursor, "slowEma");
+          final int _cursorIndexOfVolume = CursorUtil.getColumnIndexOrThrow(_cursor, "volume");
+          final int _cursorIndexOfAvgVolume = CursorUtil.getColumnIndexOrThrow(_cursor, "avgVolume");
           final List<ScanResultEntity> _result = new ArrayList<ScanResultEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final ScanResultEntity _item;
@@ -413,7 +465,31 @@ public final class ScanResultDao_Impl implements ScanResultDao {
             } else {
               _tmpTradingDays = _cursor.getInt(_cursorIndexOfTradingDays);
             }
-            _item = new ScanResultEntity(_tmpId,_tmpSymbol,_tmpPattern,_tmpTimeframe,_tmpDetectedAtMillis,_tmpCurrentPrice,_tmpOpenPrice,_tmpClosePrice,_tmpCandleTimeMillis,_tmpDedupeKey,_tmpCompanyName,_tmpIsin,_tmpStartDate,_tmpEndDate,_tmpStartClose,_tmpEndClose,_tmpPercentageChange,_tmpDirection,_tmpTradingDays);
+            final Double _tmpFastEma;
+            if (_cursor.isNull(_cursorIndexOfFastEma)) {
+              _tmpFastEma = null;
+            } else {
+              _tmpFastEma = _cursor.getDouble(_cursorIndexOfFastEma);
+            }
+            final Double _tmpSlowEma;
+            if (_cursor.isNull(_cursorIndexOfSlowEma)) {
+              _tmpSlowEma = null;
+            } else {
+              _tmpSlowEma = _cursor.getDouble(_cursorIndexOfSlowEma);
+            }
+            final Long _tmpVolume;
+            if (_cursor.isNull(_cursorIndexOfVolume)) {
+              _tmpVolume = null;
+            } else {
+              _tmpVolume = _cursor.getLong(_cursorIndexOfVolume);
+            }
+            final Double _tmpAvgVolume;
+            if (_cursor.isNull(_cursorIndexOfAvgVolume)) {
+              _tmpAvgVolume = null;
+            } else {
+              _tmpAvgVolume = _cursor.getDouble(_cursorIndexOfAvgVolume);
+            }
+            _item = new ScanResultEntity(_tmpId,_tmpSymbol,_tmpPattern,_tmpTimeframe,_tmpDetectedAtMillis,_tmpCurrentPrice,_tmpOpenPrice,_tmpClosePrice,_tmpCandleTimeMillis,_tmpDedupeKey,_tmpCompanyName,_tmpIsin,_tmpStartDate,_tmpEndDate,_tmpStartClose,_tmpEndClose,_tmpPercentageChange,_tmpDirection,_tmpTradingDays,_tmpFastEma,_tmpSlowEma,_tmpVolume,_tmpAvgVolume);
             _result.add(_item);
           }
           return _result;

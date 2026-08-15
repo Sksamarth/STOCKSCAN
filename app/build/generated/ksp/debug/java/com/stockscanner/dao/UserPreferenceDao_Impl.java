@@ -43,7 +43,7 @@ public final class UserPreferenceDao_Impl implements UserPreferenceDao {
       @Override
       @NonNull
       protected String createQuery() {
-        return "INSERT OR REPLACE INTO `user_preferences` (`id`,`hammerEnabled`,`invertedHammerEnabled`,`pinBarEnabled`,`dojiEnabled`,`redCandleEnabled`,`timeframe`,`notificationsEnabled`,`soundEnabled`,`vibrationEnabled`,`watchlistType`,`lastFirstFiveScanDate`,`lastScanTimeMillis`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return "INSERT OR REPLACE INTO `user_preferences` (`id`,`hammerEnabled`,`invertedHammerEnabled`,`pinBarEnabled`,`dojiEnabled`,`shootingStarEnabled`,`emaCrossoverEnabled`,`fastEmaPeriod`,`slowEmaPeriod`,`macdCrossoverEnabled`,`macdFastPeriod`,`macdSlowPeriod`,`macdSignalPeriod`,`breakoutEnabled`,`breakoutStartTime`,`breakoutEndTime`,`breakoutType`,`gapEnabled`,`gapPercentage`,`gapDirection`,`volumeSpikeEnabled`,`volumeSpikeMultiplier`,`volumeSpikePeriod`,`redCandleEnabled`,`timeframe`,`notificationsEnabled`,`soundEnabled`,`vibrationEnabled`,`watchlistType`,`lastFirstFiveScanDate`,`lastScanTimeMillis`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
       }
 
       @Override
@@ -58,25 +58,49 @@ public final class UserPreferenceDao_Impl implements UserPreferenceDao {
         statement.bindLong(4, _tmp_2);
         final int _tmp_3 = entity.getDojiEnabled() ? 1 : 0;
         statement.bindLong(5, _tmp_3);
-        final int _tmp_4 = entity.getRedCandleEnabled() ? 1 : 0;
+        final int _tmp_4 = entity.getShootingStarEnabled() ? 1 : 0;
         statement.bindLong(6, _tmp_4);
-        statement.bindString(7, entity.getTimeframe());
-        final int _tmp_5 = entity.getNotificationsEnabled() ? 1 : 0;
-        statement.bindLong(8, _tmp_5);
-        final int _tmp_6 = entity.getSoundEnabled() ? 1 : 0;
-        statement.bindLong(9, _tmp_6);
-        final int _tmp_7 = entity.getVibrationEnabled() ? 1 : 0;
-        statement.bindLong(10, _tmp_7);
-        statement.bindString(11, entity.getWatchlistType());
+        final int _tmp_5 = entity.getEmaCrossoverEnabled() ? 1 : 0;
+        statement.bindLong(7, _tmp_5);
+        statement.bindLong(8, entity.getFastEmaPeriod());
+        statement.bindLong(9, entity.getSlowEmaPeriod());
+        final int _tmp_6 = entity.getMacdCrossoverEnabled() ? 1 : 0;
+        statement.bindLong(10, _tmp_6);
+        statement.bindLong(11, entity.getMacdFastPeriod());
+        statement.bindLong(12, entity.getMacdSlowPeriod());
+        statement.bindLong(13, entity.getMacdSignalPeriod());
+        final int _tmp_7 = entity.getBreakoutEnabled() ? 1 : 0;
+        statement.bindLong(14, _tmp_7);
+        statement.bindString(15, entity.getBreakoutStartTime());
+        statement.bindString(16, entity.getBreakoutEndTime());
+        statement.bindString(17, entity.getBreakoutType());
+        final int _tmp_8 = entity.getGapEnabled() ? 1 : 0;
+        statement.bindLong(18, _tmp_8);
+        statement.bindDouble(19, entity.getGapPercentage());
+        statement.bindString(20, entity.getGapDirection());
+        final int _tmp_9 = entity.getVolumeSpikeEnabled() ? 1 : 0;
+        statement.bindLong(21, _tmp_9);
+        statement.bindDouble(22, entity.getVolumeSpikeMultiplier());
+        statement.bindLong(23, entity.getVolumeSpikePeriod());
+        final int _tmp_10 = entity.getRedCandleEnabled() ? 1 : 0;
+        statement.bindLong(24, _tmp_10);
+        statement.bindString(25, entity.getTimeframe());
+        final int _tmp_11 = entity.getNotificationsEnabled() ? 1 : 0;
+        statement.bindLong(26, _tmp_11);
+        final int _tmp_12 = entity.getSoundEnabled() ? 1 : 0;
+        statement.bindLong(27, _tmp_12);
+        final int _tmp_13 = entity.getVibrationEnabled() ? 1 : 0;
+        statement.bindLong(28, _tmp_13);
+        statement.bindString(29, entity.getWatchlistType());
         if (entity.getLastFirstFiveScanDate() == null) {
-          statement.bindNull(12);
+          statement.bindNull(30);
         } else {
-          statement.bindString(12, entity.getLastFirstFiveScanDate());
+          statement.bindString(30, entity.getLastFirstFiveScanDate());
         }
         if (entity.getLastScanTimeMillis() == null) {
-          statement.bindNull(13);
+          statement.bindNull(31);
         } else {
-          statement.bindLong(13, entity.getLastScanTimeMillis());
+          statement.bindLong(31, entity.getLastScanTimeMillis());
         }
       }
     };
@@ -84,7 +108,7 @@ public final class UserPreferenceDao_Impl implements UserPreferenceDao {
       @Override
       @NonNull
       protected String createQuery() {
-        return "UPDATE OR ABORT `user_preferences` SET `id` = ?,`hammerEnabled` = ?,`invertedHammerEnabled` = ?,`pinBarEnabled` = ?,`dojiEnabled` = ?,`redCandleEnabled` = ?,`timeframe` = ?,`notificationsEnabled` = ?,`soundEnabled` = ?,`vibrationEnabled` = ?,`watchlistType` = ?,`lastFirstFiveScanDate` = ?,`lastScanTimeMillis` = ? WHERE `id` = ?";
+        return "UPDATE OR ABORT `user_preferences` SET `id` = ?,`hammerEnabled` = ?,`invertedHammerEnabled` = ?,`pinBarEnabled` = ?,`dojiEnabled` = ?,`shootingStarEnabled` = ?,`emaCrossoverEnabled` = ?,`fastEmaPeriod` = ?,`slowEmaPeriod` = ?,`macdCrossoverEnabled` = ?,`macdFastPeriod` = ?,`macdSlowPeriod` = ?,`macdSignalPeriod` = ?,`breakoutEnabled` = ?,`breakoutStartTime` = ?,`breakoutEndTime` = ?,`breakoutType` = ?,`gapEnabled` = ?,`gapPercentage` = ?,`gapDirection` = ?,`volumeSpikeEnabled` = ?,`volumeSpikeMultiplier` = ?,`volumeSpikePeriod` = ?,`redCandleEnabled` = ?,`timeframe` = ?,`notificationsEnabled` = ?,`soundEnabled` = ?,`vibrationEnabled` = ?,`watchlistType` = ?,`lastFirstFiveScanDate` = ?,`lastScanTimeMillis` = ? WHERE `id` = ?";
       }
 
       @Override
@@ -99,27 +123,51 @@ public final class UserPreferenceDao_Impl implements UserPreferenceDao {
         statement.bindLong(4, _tmp_2);
         final int _tmp_3 = entity.getDojiEnabled() ? 1 : 0;
         statement.bindLong(5, _tmp_3);
-        final int _tmp_4 = entity.getRedCandleEnabled() ? 1 : 0;
+        final int _tmp_4 = entity.getShootingStarEnabled() ? 1 : 0;
         statement.bindLong(6, _tmp_4);
-        statement.bindString(7, entity.getTimeframe());
-        final int _tmp_5 = entity.getNotificationsEnabled() ? 1 : 0;
-        statement.bindLong(8, _tmp_5);
-        final int _tmp_6 = entity.getSoundEnabled() ? 1 : 0;
-        statement.bindLong(9, _tmp_6);
-        final int _tmp_7 = entity.getVibrationEnabled() ? 1 : 0;
-        statement.bindLong(10, _tmp_7);
-        statement.bindString(11, entity.getWatchlistType());
+        final int _tmp_5 = entity.getEmaCrossoverEnabled() ? 1 : 0;
+        statement.bindLong(7, _tmp_5);
+        statement.bindLong(8, entity.getFastEmaPeriod());
+        statement.bindLong(9, entity.getSlowEmaPeriod());
+        final int _tmp_6 = entity.getMacdCrossoverEnabled() ? 1 : 0;
+        statement.bindLong(10, _tmp_6);
+        statement.bindLong(11, entity.getMacdFastPeriod());
+        statement.bindLong(12, entity.getMacdSlowPeriod());
+        statement.bindLong(13, entity.getMacdSignalPeriod());
+        final int _tmp_7 = entity.getBreakoutEnabled() ? 1 : 0;
+        statement.bindLong(14, _tmp_7);
+        statement.bindString(15, entity.getBreakoutStartTime());
+        statement.bindString(16, entity.getBreakoutEndTime());
+        statement.bindString(17, entity.getBreakoutType());
+        final int _tmp_8 = entity.getGapEnabled() ? 1 : 0;
+        statement.bindLong(18, _tmp_8);
+        statement.bindDouble(19, entity.getGapPercentage());
+        statement.bindString(20, entity.getGapDirection());
+        final int _tmp_9 = entity.getVolumeSpikeEnabled() ? 1 : 0;
+        statement.bindLong(21, _tmp_9);
+        statement.bindDouble(22, entity.getVolumeSpikeMultiplier());
+        statement.bindLong(23, entity.getVolumeSpikePeriod());
+        final int _tmp_10 = entity.getRedCandleEnabled() ? 1 : 0;
+        statement.bindLong(24, _tmp_10);
+        statement.bindString(25, entity.getTimeframe());
+        final int _tmp_11 = entity.getNotificationsEnabled() ? 1 : 0;
+        statement.bindLong(26, _tmp_11);
+        final int _tmp_12 = entity.getSoundEnabled() ? 1 : 0;
+        statement.bindLong(27, _tmp_12);
+        final int _tmp_13 = entity.getVibrationEnabled() ? 1 : 0;
+        statement.bindLong(28, _tmp_13);
+        statement.bindString(29, entity.getWatchlistType());
         if (entity.getLastFirstFiveScanDate() == null) {
-          statement.bindNull(12);
+          statement.bindNull(30);
         } else {
-          statement.bindString(12, entity.getLastFirstFiveScanDate());
+          statement.bindString(30, entity.getLastFirstFiveScanDate());
         }
         if (entity.getLastScanTimeMillis() == null) {
-          statement.bindNull(13);
+          statement.bindNull(31);
         } else {
-          statement.bindLong(13, entity.getLastScanTimeMillis());
+          statement.bindLong(31, entity.getLastScanTimeMillis());
         }
-        statement.bindLong(14, entity.getId());
+        statement.bindLong(32, entity.getId());
       }
     };
   }
@@ -177,6 +225,24 @@ public final class UserPreferenceDao_Impl implements UserPreferenceDao {
           final int _cursorIndexOfInvertedHammerEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "invertedHammerEnabled");
           final int _cursorIndexOfPinBarEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "pinBarEnabled");
           final int _cursorIndexOfDojiEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "dojiEnabled");
+          final int _cursorIndexOfShootingStarEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "shootingStarEnabled");
+          final int _cursorIndexOfEmaCrossoverEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "emaCrossoverEnabled");
+          final int _cursorIndexOfFastEmaPeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "fastEmaPeriod");
+          final int _cursorIndexOfSlowEmaPeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "slowEmaPeriod");
+          final int _cursorIndexOfMacdCrossoverEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "macdCrossoverEnabled");
+          final int _cursorIndexOfMacdFastPeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "macdFastPeriod");
+          final int _cursorIndexOfMacdSlowPeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "macdSlowPeriod");
+          final int _cursorIndexOfMacdSignalPeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "macdSignalPeriod");
+          final int _cursorIndexOfBreakoutEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "breakoutEnabled");
+          final int _cursorIndexOfBreakoutStartTime = CursorUtil.getColumnIndexOrThrow(_cursor, "breakoutStartTime");
+          final int _cursorIndexOfBreakoutEndTime = CursorUtil.getColumnIndexOrThrow(_cursor, "breakoutEndTime");
+          final int _cursorIndexOfBreakoutType = CursorUtil.getColumnIndexOrThrow(_cursor, "breakoutType");
+          final int _cursorIndexOfGapEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "gapEnabled");
+          final int _cursorIndexOfGapPercentage = CursorUtil.getColumnIndexOrThrow(_cursor, "gapPercentage");
+          final int _cursorIndexOfGapDirection = CursorUtil.getColumnIndexOrThrow(_cursor, "gapDirection");
+          final int _cursorIndexOfVolumeSpikeEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "volumeSpikeEnabled");
+          final int _cursorIndexOfVolumeSpikeMultiplier = CursorUtil.getColumnIndexOrThrow(_cursor, "volumeSpikeMultiplier");
+          final int _cursorIndexOfVolumeSpikePeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "volumeSpikePeriod");
           final int _cursorIndexOfRedCandleEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "redCandleEnabled");
           final int _cursorIndexOfTimeframe = CursorUtil.getColumnIndexOrThrow(_cursor, "timeframe");
           final int _cursorIndexOfNotificationsEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "notificationsEnabled");
@@ -205,24 +271,72 @@ public final class UserPreferenceDao_Impl implements UserPreferenceDao {
             final int _tmp_3;
             _tmp_3 = _cursor.getInt(_cursorIndexOfDojiEnabled);
             _tmpDojiEnabled = _tmp_3 != 0;
-            final boolean _tmpRedCandleEnabled;
+            final boolean _tmpShootingStarEnabled;
             final int _tmp_4;
-            _tmp_4 = _cursor.getInt(_cursorIndexOfRedCandleEnabled);
-            _tmpRedCandleEnabled = _tmp_4 != 0;
+            _tmp_4 = _cursor.getInt(_cursorIndexOfShootingStarEnabled);
+            _tmpShootingStarEnabled = _tmp_4 != 0;
+            final boolean _tmpEmaCrossoverEnabled;
+            final int _tmp_5;
+            _tmp_5 = _cursor.getInt(_cursorIndexOfEmaCrossoverEnabled);
+            _tmpEmaCrossoverEnabled = _tmp_5 != 0;
+            final int _tmpFastEmaPeriod;
+            _tmpFastEmaPeriod = _cursor.getInt(_cursorIndexOfFastEmaPeriod);
+            final int _tmpSlowEmaPeriod;
+            _tmpSlowEmaPeriod = _cursor.getInt(_cursorIndexOfSlowEmaPeriod);
+            final boolean _tmpMacdCrossoverEnabled;
+            final int _tmp_6;
+            _tmp_6 = _cursor.getInt(_cursorIndexOfMacdCrossoverEnabled);
+            _tmpMacdCrossoverEnabled = _tmp_6 != 0;
+            final int _tmpMacdFastPeriod;
+            _tmpMacdFastPeriod = _cursor.getInt(_cursorIndexOfMacdFastPeriod);
+            final int _tmpMacdSlowPeriod;
+            _tmpMacdSlowPeriod = _cursor.getInt(_cursorIndexOfMacdSlowPeriod);
+            final int _tmpMacdSignalPeriod;
+            _tmpMacdSignalPeriod = _cursor.getInt(_cursorIndexOfMacdSignalPeriod);
+            final boolean _tmpBreakoutEnabled;
+            final int _tmp_7;
+            _tmp_7 = _cursor.getInt(_cursorIndexOfBreakoutEnabled);
+            _tmpBreakoutEnabled = _tmp_7 != 0;
+            final String _tmpBreakoutStartTime;
+            _tmpBreakoutStartTime = _cursor.getString(_cursorIndexOfBreakoutStartTime);
+            final String _tmpBreakoutEndTime;
+            _tmpBreakoutEndTime = _cursor.getString(_cursorIndexOfBreakoutEndTime);
+            final String _tmpBreakoutType;
+            _tmpBreakoutType = _cursor.getString(_cursorIndexOfBreakoutType);
+            final boolean _tmpGapEnabled;
+            final int _tmp_8;
+            _tmp_8 = _cursor.getInt(_cursorIndexOfGapEnabled);
+            _tmpGapEnabled = _tmp_8 != 0;
+            final double _tmpGapPercentage;
+            _tmpGapPercentage = _cursor.getDouble(_cursorIndexOfGapPercentage);
+            final String _tmpGapDirection;
+            _tmpGapDirection = _cursor.getString(_cursorIndexOfGapDirection);
+            final boolean _tmpVolumeSpikeEnabled;
+            final int _tmp_9;
+            _tmp_9 = _cursor.getInt(_cursorIndexOfVolumeSpikeEnabled);
+            _tmpVolumeSpikeEnabled = _tmp_9 != 0;
+            final double _tmpVolumeSpikeMultiplier;
+            _tmpVolumeSpikeMultiplier = _cursor.getDouble(_cursorIndexOfVolumeSpikeMultiplier);
+            final int _tmpVolumeSpikePeriod;
+            _tmpVolumeSpikePeriod = _cursor.getInt(_cursorIndexOfVolumeSpikePeriod);
+            final boolean _tmpRedCandleEnabled;
+            final int _tmp_10;
+            _tmp_10 = _cursor.getInt(_cursorIndexOfRedCandleEnabled);
+            _tmpRedCandleEnabled = _tmp_10 != 0;
             final String _tmpTimeframe;
             _tmpTimeframe = _cursor.getString(_cursorIndexOfTimeframe);
             final boolean _tmpNotificationsEnabled;
-            final int _tmp_5;
-            _tmp_5 = _cursor.getInt(_cursorIndexOfNotificationsEnabled);
-            _tmpNotificationsEnabled = _tmp_5 != 0;
+            final int _tmp_11;
+            _tmp_11 = _cursor.getInt(_cursorIndexOfNotificationsEnabled);
+            _tmpNotificationsEnabled = _tmp_11 != 0;
             final boolean _tmpSoundEnabled;
-            final int _tmp_6;
-            _tmp_6 = _cursor.getInt(_cursorIndexOfSoundEnabled);
-            _tmpSoundEnabled = _tmp_6 != 0;
+            final int _tmp_12;
+            _tmp_12 = _cursor.getInt(_cursorIndexOfSoundEnabled);
+            _tmpSoundEnabled = _tmp_12 != 0;
             final boolean _tmpVibrationEnabled;
-            final int _tmp_7;
-            _tmp_7 = _cursor.getInt(_cursorIndexOfVibrationEnabled);
-            _tmpVibrationEnabled = _tmp_7 != 0;
+            final int _tmp_13;
+            _tmp_13 = _cursor.getInt(_cursorIndexOfVibrationEnabled);
+            _tmpVibrationEnabled = _tmp_13 != 0;
             final String _tmpWatchlistType;
             _tmpWatchlistType = _cursor.getString(_cursorIndexOfWatchlistType);
             final String _tmpLastFirstFiveScanDate;
@@ -237,7 +351,7 @@ public final class UserPreferenceDao_Impl implements UserPreferenceDao {
             } else {
               _tmpLastScanTimeMillis = _cursor.getLong(_cursorIndexOfLastScanTimeMillis);
             }
-            _result = new UserPreferenceEntity(_tmpId,_tmpHammerEnabled,_tmpInvertedHammerEnabled,_tmpPinBarEnabled,_tmpDojiEnabled,_tmpRedCandleEnabled,_tmpTimeframe,_tmpNotificationsEnabled,_tmpSoundEnabled,_tmpVibrationEnabled,_tmpWatchlistType,_tmpLastFirstFiveScanDate,_tmpLastScanTimeMillis);
+            _result = new UserPreferenceEntity(_tmpId,_tmpHammerEnabled,_tmpInvertedHammerEnabled,_tmpPinBarEnabled,_tmpDojiEnabled,_tmpShootingStarEnabled,_tmpEmaCrossoverEnabled,_tmpFastEmaPeriod,_tmpSlowEmaPeriod,_tmpMacdCrossoverEnabled,_tmpMacdFastPeriod,_tmpMacdSlowPeriod,_tmpMacdSignalPeriod,_tmpBreakoutEnabled,_tmpBreakoutStartTime,_tmpBreakoutEndTime,_tmpBreakoutType,_tmpGapEnabled,_tmpGapPercentage,_tmpGapDirection,_tmpVolumeSpikeEnabled,_tmpVolumeSpikeMultiplier,_tmpVolumeSpikePeriod,_tmpRedCandleEnabled,_tmpTimeframe,_tmpNotificationsEnabled,_tmpSoundEnabled,_tmpVibrationEnabled,_tmpWatchlistType,_tmpLastFirstFiveScanDate,_tmpLastScanTimeMillis);
           } else {
             _result = null;
           }
@@ -270,6 +384,24 @@ public final class UserPreferenceDao_Impl implements UserPreferenceDao {
           final int _cursorIndexOfInvertedHammerEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "invertedHammerEnabled");
           final int _cursorIndexOfPinBarEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "pinBarEnabled");
           final int _cursorIndexOfDojiEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "dojiEnabled");
+          final int _cursorIndexOfShootingStarEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "shootingStarEnabled");
+          final int _cursorIndexOfEmaCrossoverEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "emaCrossoverEnabled");
+          final int _cursorIndexOfFastEmaPeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "fastEmaPeriod");
+          final int _cursorIndexOfSlowEmaPeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "slowEmaPeriod");
+          final int _cursorIndexOfMacdCrossoverEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "macdCrossoverEnabled");
+          final int _cursorIndexOfMacdFastPeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "macdFastPeriod");
+          final int _cursorIndexOfMacdSlowPeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "macdSlowPeriod");
+          final int _cursorIndexOfMacdSignalPeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "macdSignalPeriod");
+          final int _cursorIndexOfBreakoutEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "breakoutEnabled");
+          final int _cursorIndexOfBreakoutStartTime = CursorUtil.getColumnIndexOrThrow(_cursor, "breakoutStartTime");
+          final int _cursorIndexOfBreakoutEndTime = CursorUtil.getColumnIndexOrThrow(_cursor, "breakoutEndTime");
+          final int _cursorIndexOfBreakoutType = CursorUtil.getColumnIndexOrThrow(_cursor, "breakoutType");
+          final int _cursorIndexOfGapEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "gapEnabled");
+          final int _cursorIndexOfGapPercentage = CursorUtil.getColumnIndexOrThrow(_cursor, "gapPercentage");
+          final int _cursorIndexOfGapDirection = CursorUtil.getColumnIndexOrThrow(_cursor, "gapDirection");
+          final int _cursorIndexOfVolumeSpikeEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "volumeSpikeEnabled");
+          final int _cursorIndexOfVolumeSpikeMultiplier = CursorUtil.getColumnIndexOrThrow(_cursor, "volumeSpikeMultiplier");
+          final int _cursorIndexOfVolumeSpikePeriod = CursorUtil.getColumnIndexOrThrow(_cursor, "volumeSpikePeriod");
           final int _cursorIndexOfRedCandleEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "redCandleEnabled");
           final int _cursorIndexOfTimeframe = CursorUtil.getColumnIndexOrThrow(_cursor, "timeframe");
           final int _cursorIndexOfNotificationsEnabled = CursorUtil.getColumnIndexOrThrow(_cursor, "notificationsEnabled");
@@ -298,24 +430,72 @@ public final class UserPreferenceDao_Impl implements UserPreferenceDao {
             final int _tmp_3;
             _tmp_3 = _cursor.getInt(_cursorIndexOfDojiEnabled);
             _tmpDojiEnabled = _tmp_3 != 0;
-            final boolean _tmpRedCandleEnabled;
+            final boolean _tmpShootingStarEnabled;
             final int _tmp_4;
-            _tmp_4 = _cursor.getInt(_cursorIndexOfRedCandleEnabled);
-            _tmpRedCandleEnabled = _tmp_4 != 0;
+            _tmp_4 = _cursor.getInt(_cursorIndexOfShootingStarEnabled);
+            _tmpShootingStarEnabled = _tmp_4 != 0;
+            final boolean _tmpEmaCrossoverEnabled;
+            final int _tmp_5;
+            _tmp_5 = _cursor.getInt(_cursorIndexOfEmaCrossoverEnabled);
+            _tmpEmaCrossoverEnabled = _tmp_5 != 0;
+            final int _tmpFastEmaPeriod;
+            _tmpFastEmaPeriod = _cursor.getInt(_cursorIndexOfFastEmaPeriod);
+            final int _tmpSlowEmaPeriod;
+            _tmpSlowEmaPeriod = _cursor.getInt(_cursorIndexOfSlowEmaPeriod);
+            final boolean _tmpMacdCrossoverEnabled;
+            final int _tmp_6;
+            _tmp_6 = _cursor.getInt(_cursorIndexOfMacdCrossoverEnabled);
+            _tmpMacdCrossoverEnabled = _tmp_6 != 0;
+            final int _tmpMacdFastPeriod;
+            _tmpMacdFastPeriod = _cursor.getInt(_cursorIndexOfMacdFastPeriod);
+            final int _tmpMacdSlowPeriod;
+            _tmpMacdSlowPeriod = _cursor.getInt(_cursorIndexOfMacdSlowPeriod);
+            final int _tmpMacdSignalPeriod;
+            _tmpMacdSignalPeriod = _cursor.getInt(_cursorIndexOfMacdSignalPeriod);
+            final boolean _tmpBreakoutEnabled;
+            final int _tmp_7;
+            _tmp_7 = _cursor.getInt(_cursorIndexOfBreakoutEnabled);
+            _tmpBreakoutEnabled = _tmp_7 != 0;
+            final String _tmpBreakoutStartTime;
+            _tmpBreakoutStartTime = _cursor.getString(_cursorIndexOfBreakoutStartTime);
+            final String _tmpBreakoutEndTime;
+            _tmpBreakoutEndTime = _cursor.getString(_cursorIndexOfBreakoutEndTime);
+            final String _tmpBreakoutType;
+            _tmpBreakoutType = _cursor.getString(_cursorIndexOfBreakoutType);
+            final boolean _tmpGapEnabled;
+            final int _tmp_8;
+            _tmp_8 = _cursor.getInt(_cursorIndexOfGapEnabled);
+            _tmpGapEnabled = _tmp_8 != 0;
+            final double _tmpGapPercentage;
+            _tmpGapPercentage = _cursor.getDouble(_cursorIndexOfGapPercentage);
+            final String _tmpGapDirection;
+            _tmpGapDirection = _cursor.getString(_cursorIndexOfGapDirection);
+            final boolean _tmpVolumeSpikeEnabled;
+            final int _tmp_9;
+            _tmp_9 = _cursor.getInt(_cursorIndexOfVolumeSpikeEnabled);
+            _tmpVolumeSpikeEnabled = _tmp_9 != 0;
+            final double _tmpVolumeSpikeMultiplier;
+            _tmpVolumeSpikeMultiplier = _cursor.getDouble(_cursorIndexOfVolumeSpikeMultiplier);
+            final int _tmpVolumeSpikePeriod;
+            _tmpVolumeSpikePeriod = _cursor.getInt(_cursorIndexOfVolumeSpikePeriod);
+            final boolean _tmpRedCandleEnabled;
+            final int _tmp_10;
+            _tmp_10 = _cursor.getInt(_cursorIndexOfRedCandleEnabled);
+            _tmpRedCandleEnabled = _tmp_10 != 0;
             final String _tmpTimeframe;
             _tmpTimeframe = _cursor.getString(_cursorIndexOfTimeframe);
             final boolean _tmpNotificationsEnabled;
-            final int _tmp_5;
-            _tmp_5 = _cursor.getInt(_cursorIndexOfNotificationsEnabled);
-            _tmpNotificationsEnabled = _tmp_5 != 0;
+            final int _tmp_11;
+            _tmp_11 = _cursor.getInt(_cursorIndexOfNotificationsEnabled);
+            _tmpNotificationsEnabled = _tmp_11 != 0;
             final boolean _tmpSoundEnabled;
-            final int _tmp_6;
-            _tmp_6 = _cursor.getInt(_cursorIndexOfSoundEnabled);
-            _tmpSoundEnabled = _tmp_6 != 0;
+            final int _tmp_12;
+            _tmp_12 = _cursor.getInt(_cursorIndexOfSoundEnabled);
+            _tmpSoundEnabled = _tmp_12 != 0;
             final boolean _tmpVibrationEnabled;
-            final int _tmp_7;
-            _tmp_7 = _cursor.getInt(_cursorIndexOfVibrationEnabled);
-            _tmpVibrationEnabled = _tmp_7 != 0;
+            final int _tmp_13;
+            _tmp_13 = _cursor.getInt(_cursorIndexOfVibrationEnabled);
+            _tmpVibrationEnabled = _tmp_13 != 0;
             final String _tmpWatchlistType;
             _tmpWatchlistType = _cursor.getString(_cursorIndexOfWatchlistType);
             final String _tmpLastFirstFiveScanDate;
@@ -330,7 +510,7 @@ public final class UserPreferenceDao_Impl implements UserPreferenceDao {
             } else {
               _tmpLastScanTimeMillis = _cursor.getLong(_cursorIndexOfLastScanTimeMillis);
             }
-            _result = new UserPreferenceEntity(_tmpId,_tmpHammerEnabled,_tmpInvertedHammerEnabled,_tmpPinBarEnabled,_tmpDojiEnabled,_tmpRedCandleEnabled,_tmpTimeframe,_tmpNotificationsEnabled,_tmpSoundEnabled,_tmpVibrationEnabled,_tmpWatchlistType,_tmpLastFirstFiveScanDate,_tmpLastScanTimeMillis);
+            _result = new UserPreferenceEntity(_tmpId,_tmpHammerEnabled,_tmpInvertedHammerEnabled,_tmpPinBarEnabled,_tmpDojiEnabled,_tmpShootingStarEnabled,_tmpEmaCrossoverEnabled,_tmpFastEmaPeriod,_tmpSlowEmaPeriod,_tmpMacdCrossoverEnabled,_tmpMacdFastPeriod,_tmpMacdSlowPeriod,_tmpMacdSignalPeriod,_tmpBreakoutEnabled,_tmpBreakoutStartTime,_tmpBreakoutEndTime,_tmpBreakoutType,_tmpGapEnabled,_tmpGapPercentage,_tmpGapDirection,_tmpVolumeSpikeEnabled,_tmpVolumeSpikeMultiplier,_tmpVolumeSpikePeriod,_tmpRedCandleEnabled,_tmpTimeframe,_tmpNotificationsEnabled,_tmpSoundEnabled,_tmpVibrationEnabled,_tmpWatchlistType,_tmpLastFirstFiveScanDate,_tmpLastScanTimeMillis);
           } else {
             _result = null;
           }

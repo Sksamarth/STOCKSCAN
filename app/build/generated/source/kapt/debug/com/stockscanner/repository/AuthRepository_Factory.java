@@ -5,6 +5,7 @@ import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
 import dagger.internal.QualifierMetadata;
 import dagger.internal.ScopeMetadata;
+import io.github.jan.supabase.SupabaseClient;
 import javax.annotation.processing.Generated;
 import javax.inject.Provider;
 
@@ -26,20 +27,25 @@ import javax.inject.Provider;
 public final class AuthRepository_Factory implements Factory<AuthRepository> {
   private final Provider<SecureSessionStore> sessionStoreProvider;
 
-  public AuthRepository_Factory(Provider<SecureSessionStore> sessionStoreProvider) {
+  private final Provider<SupabaseClient> clientProvider;
+
+  public AuthRepository_Factory(Provider<SecureSessionStore> sessionStoreProvider,
+      Provider<SupabaseClient> clientProvider) {
     this.sessionStoreProvider = sessionStoreProvider;
+    this.clientProvider = clientProvider;
   }
 
   @Override
   public AuthRepository get() {
-    return newInstance(sessionStoreProvider.get());
+    return newInstance(sessionStoreProvider.get(), clientProvider.get());
   }
 
-  public static AuthRepository_Factory create(Provider<SecureSessionStore> sessionStoreProvider) {
-    return new AuthRepository_Factory(sessionStoreProvider);
+  public static AuthRepository_Factory create(Provider<SecureSessionStore> sessionStoreProvider,
+      Provider<SupabaseClient> clientProvider) {
+    return new AuthRepository_Factory(sessionStoreProvider, clientProvider);
   }
 
-  public static AuthRepository newInstance(SecureSessionStore sessionStore) {
-    return new AuthRepository(sessionStore);
+  public static AuthRepository newInstance(SecureSessionStore sessionStore, SupabaseClient client) {
+    return new AuthRepository(sessionStore, client);
   }
 }

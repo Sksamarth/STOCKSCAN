@@ -37,6 +37,9 @@ fun StockScannerNavHost(openResultsOnLaunch: Boolean = false) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    
+    val mainViewModel = hiltViewModel<MainViewModel>()
+    val authState by mainViewModel.authState.collectAsState()
 
     val bottomItems = listOf(
         BottomNavItem.Home,
@@ -46,6 +49,14 @@ fun StockScannerNavHost(openResultsOnLaunch: Boolean = false) {
         BottomNavItem.History,
         BottomNavItem.Settings
     )
+
+    LaunchedEffect(authState) {
+        if (authState == AuthState.Unauthenticated) {
+            navController.navigate(Screen.Login.route) {
+                popUpTo(0) { inclusive = true }
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         AppIntentBus.openResultsRequests.collect {
@@ -61,7 +72,8 @@ fun StockScannerNavHost(openResultsOnLaunch: Boolean = false) {
         bottomBar = {
             // Only show bottom bar on main functional screens
             val currentRoute = currentDestination?.route
-            val showBottomBar = bottomItems.any { it.screen.route == currentRoute } || currentRoute == Screen.Dashboard.route
+            val showBottomBar = (bottomItems.any { it.screen.route == currentRoute } || currentRoute == Screen.Dashboard.route) 
+                                && authState == AuthState.Authenticated
             
             if (showBottomBar) {
                 NavigationBar {
@@ -88,7 +100,7 @@ fun StockScannerNavHost(openResultsOnLaunch: Boolean = false) {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Dashboard.route,
+            startDestination = Screen.Splash.route,
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Splash.route) {
@@ -100,7 +112,7 @@ fun StockScannerNavHost(openResultsOnLaunch: Boolean = false) {
                         }
                     },
                     onGoConnect = {
-                        navController.navigate(Screen.Dashboard.route) {
+                        navController.navigate(Screen.Login.route) {
                             popUpTo(Screen.Splash.route) { inclusive = true }
                         }
                     }
@@ -112,7 +124,13 @@ fun StockScannerNavHost(openResultsOnLaunch: Boolean = false) {
                     onOpenScanner = { navController.navigate(Screen.Scanner.route) },
                     onOpenSettings = { navController.navigate(Screen.Settings.route) },
                     onOpenResults = { navController.navigate(Screen.Results.route) },
-                    onOpenWatchlist = { navController.navigate(Screen.Watchlist.route) }
+                    onOpenWatchlist = { navController.navigate(Screen.Watchlist.route) },
+                    onLogout = {
+                        mainViewModel.logout()
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
                 )
             }
             composable(Screen.Scanner.route) {
@@ -150,6 +168,38 @@ fun StockScannerNavHost(openResultsOnLaunch: Boolean = false) {
             }
             composable(Screen.History.route) {
                 HistoryScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Screen.Login.route) {
+                val authViewModel = hiltViewModel<AuthViewModel>()
+                LoginScreen(
+                    viewModel = authViewModel,
+                    onNavigateToRegister = { 
+                        authViewModel.resetState()
+                        navController.navigate(Screen.Register.route) 
+                    },
+                    onLoginSuccess = { 
+                        mainViewModel.checkAuth()
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
+            composable(Screen.Register.route) {
+                val authViewModel = hiltViewModel<AuthViewModel>()
+                RegisterScreen(
+                    viewModel = authViewModel,
+                    onNavigateToLogin = { 
+                        authViewModel.resetState()
+                        navController.popBackStack() 
+                    },
+                    onRegisterSuccess = {
+                        // After registration, go to Login instead of Dashboard
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.Register.route) { inclusive = true }
+                        }
+                    }
+                )
             }
         }
     }

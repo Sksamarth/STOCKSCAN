@@ -62,6 +62,12 @@ dependencies {
     implementation("androidx.compose.material:material:1.7.4")
     implementation("androidx.navigation:navigation-compose:2.8.2")
 
+    // Supabase
+    implementation("io.github.jan-tennert.supabase:supabase-kt:2.6.1")
+    implementation("io.github.jan-tennert.supabase:postgrest-kt:2.6.1")
+    implementation("io.github.jan-tennert.supabase:gotrue-kt:2.6.1")
+    implementation("io.ktor:ktor-client-android:2.3.12")
+
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 

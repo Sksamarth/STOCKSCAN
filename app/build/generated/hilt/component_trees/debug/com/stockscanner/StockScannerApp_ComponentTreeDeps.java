@@ -21,8 +21,13 @@ import hilt_aggregated_deps._androidx_hilt_work_HiltWrapper_WorkerFactoryModule;
 import hilt_aggregated_deps._com_stockscanner_MainActivity_GeneratedInjector;
 import hilt_aggregated_deps._com_stockscanner_StockScannerApp_GeneratedInjector;
 import hilt_aggregated_deps._com_stockscanner_di_AppModule;
+import hilt_aggregated_deps._com_stockscanner_di_SupabaseModule;
+import hilt_aggregated_deps._com_stockscanner_viewmodel_AuthViewModel_HiltModules_BindsModule;
+import hilt_aggregated_deps._com_stockscanner_viewmodel_AuthViewModel_HiltModules_KeyModule;
 import hilt_aggregated_deps._com_stockscanner_viewmodel_DashboardViewModel_HiltModules_BindsModule;
 import hilt_aggregated_deps._com_stockscanner_viewmodel_DashboardViewModel_HiltModules_KeyModule;
+import hilt_aggregated_deps._com_stockscanner_viewmodel_MainViewModel_HiltModules_BindsModule;
+import hilt_aggregated_deps._com_stockscanner_viewmodel_MainViewModel_HiltModules_KeyModule;
 import hilt_aggregated_deps._com_stockscanner_viewmodel_ResultsViewModel_HiltModules_BindsModule;
 import hilt_aggregated_deps._com_stockscanner_viewmodel_ResultsViewModel_HiltModules_KeyModule;
 import hilt_aggregated_deps._com_stockscanner_viewmodel_ScannerViewModel_HiltModules_BindsModule;
@@ -76,8 +81,13 @@ import hilt_aggregated_deps._dagger_hilt_android_internal_modules_HiltWrapper_Ac
         _com_stockscanner_MainActivity_GeneratedInjector.class,
         _com_stockscanner_StockScannerApp_GeneratedInjector.class,
         _com_stockscanner_di_AppModule.class,
+        _com_stockscanner_di_SupabaseModule.class,
+        _com_stockscanner_viewmodel_AuthViewModel_HiltModules_BindsModule.class,
+        _com_stockscanner_viewmodel_AuthViewModel_HiltModules_KeyModule.class,
         _com_stockscanner_viewmodel_DashboardViewModel_HiltModules_BindsModule.class,
         _com_stockscanner_viewmodel_DashboardViewModel_HiltModules_KeyModule.class,
+        _com_stockscanner_viewmodel_MainViewModel_HiltModules_BindsModule.class,
+        _com_stockscanner_viewmodel_MainViewModel_HiltModules_KeyModule.class,
         _com_stockscanner_viewmodel_ResultsViewModel_HiltModules_BindsModule.class,
         _com_stockscanner_viewmodel_ResultsViewModel_HiltModules_KeyModule.class,
         _com_stockscanner_viewmodel_ScannerViewModel_HiltModules_BindsModule.class,

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -58,7 +59,8 @@ fun DashboardScreen(
     onOpenScanner: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenResults: () -> Unit,
-    onOpenWatchlist: () -> Unit
+    onOpenWatchlist: () -> Unit,
+    onLogout: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
 
@@ -69,6 +71,9 @@ fun DashboardScreen(
                 actions = {
                     IconButton(onClick = onOpenResults) {
                         Icon(Icons.Default.Notifications, contentDescription = "Alerts")
+                    }
+                    IconButton(onClick = { viewModel.logout { onLogout() } }) {
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Logout")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -155,11 +160,69 @@ fun DashboardScreen(
                         )
                         StatItem(
                             modifier = Modifier.weight(1f),
+                            label = "Shoot Star",
+                            count = state.shootingStarCount.toString(),
+                            icon = Icons.Default.Analytics,
+                            color = Color(0xFFFF5722)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatItem(
+                            modifier = Modifier.weight(1f),
                             label = "5m Red",
                             count = state.firstFiveRedCount.toString(),
                             icon = Icons.Default.Analytics,
                             color = Color(0xFFF44336)
                         )
+                        StatItem(
+                            modifier = Modifier.weight(1f),
+                            label = "EMA Cross",
+                            count = state.emaCrossoverCount.toString(),
+                            icon = Icons.Default.Analytics,
+                            color = Color(0xFF673AB7)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatItem(
+                            modifier = Modifier.weight(1f),
+                            label = "MACD Cross",
+                            count = state.macdCrossoverCount.toString(),
+                            icon = Icons.Default.Analytics,
+                            color = Color(0xFF009688)
+                        )
+                        StatItem(
+                            modifier = Modifier.weight(1f),
+                            label = "Breakout",
+                            count = state.breakoutCount.toString(),
+                            icon = Icons.Default.Analytics,
+                            color = Color(0xFFE91E63)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatItem(
+                            modifier = Modifier.weight(1f),
+                            label = "Gap Up/Dn",
+                            count = state.gapCount.toString(),
+                            icon = Icons.Default.Analytics,
+                            color = Color(0xFFFF9800)
+                        )
+                        StatItem(
+                            modifier = Modifier.weight(1f),
+                            label = "Vol Spike",
+                            count = state.volumeSpikeCount.toString(),
+                            icon = Icons.Default.Analytics,
+                            color = Color(0xFF03A9F4)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatItem(
+                            modifier = Modifier.weight(1f),
+                            label = "5m Red",
+                            count = state.firstFiveRedCount.toString(),
+                            icon = Icons.Default.Analytics,
+                            color = Color(0xFFF44336)
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }

@@ -56,6 +56,12 @@ class SettingsViewModel @Inject constructor(
         inverted: Boolean = _state.value.settings.invertedHammerEnabled,
         pin: Boolean = _state.value.settings.pinBarEnabled,
         doji: Boolean = _state.value.settings.dojiEnabled,
+        shootingStar: Boolean = _state.value.settings.shootingStarEnabled,
+        emaCross: Boolean = _state.value.settings.emaCrossoverEnabled,
+        macdCross: Boolean = _state.value.settings.macdCrossoverEnabled,
+        breakout: Boolean = _state.value.settings.breakoutEnabled,
+        gap: Boolean = _state.value.settings.gapEnabled,
+        volSpike: Boolean = _state.value.settings.volumeSpikeEnabled,
         red: Boolean = _state.value.settings.redCandleEnabled
     ) {
         viewModelScope.launch {
@@ -65,7 +71,70 @@ class SettingsViewModel @Inject constructor(
                     invertedHammerEnabled = inverted,
                     pinBarEnabled = pin,
                     dojiEnabled = doji,
+                    shootingStarEnabled = shootingStar,
+                    emaCrossoverEnabled = emaCross,
+                    macdCrossoverEnabled = macdCross,
+                    breakoutEnabled = breakout,
+                    gapEnabled = gap,
+                    volumeSpikeEnabled = volSpike,
                     redCandleEnabled = red
+                )
+            )
+        }
+    }
+
+    fun setEmaPeriods(fast: Int, slow: Int) {
+        viewModelScope.launch {
+            repository.updateSettings(
+                _state.value.settings.copy(
+                    fastEmaPeriod = fast,
+                    slowEmaPeriod = slow
+                )
+            )
+        }
+    }
+
+    fun setMacdPeriods(fast: Int, slow: Int, signal: Int) {
+        viewModelScope.launch {
+            repository.updateSettings(
+                _state.value.settings.copy(
+                    macdFastPeriod = fast,
+                    macdSlowPeriod = slow,
+                    macdSignalPeriod = signal
+                )
+            )
+        }
+    }
+
+    fun setBreakoutSettings(start: String, end: String, type: String) {
+        viewModelScope.launch {
+            repository.updateSettings(
+                _state.value.settings.copy(
+                    breakoutStartTime = start,
+                    breakoutEndTime = end,
+                    breakoutType = type
+                )
+            )
+        }
+    }
+
+    fun setGapSettings(percentage: Double, direction: String) {
+        viewModelScope.launch {
+            repository.updateSettings(
+                _state.value.settings.copy(
+                    gapPercentage = percentage,
+                    gapDirection = direction
+                )
+            )
+        }
+    }
+
+    fun setVolumeSpikeSettings(multiplier: Double, period: Int) {
+        viewModelScope.launch {
+            repository.updateSettings(
+                _state.value.settings.copy(
+                    volumeSpikeMultiplier = multiplier,
+                    volumeSpikePeriod = period
                 )
             )
         }

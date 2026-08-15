@@ -21,6 +21,12 @@ data class DashboardUiState(
     val hammerCount: Int = 0,
     val invertedHammerCount: Int = 0,
     val pinBarCount: Int = 0,
+    val shootingStarCount: Int = 0,
+    val emaCrossoverCount: Int = 0,
+    val macdCrossoverCount: Int = 0,
+    val breakoutCount: Int = 0,
+    val gapCount: Int = 0,
+    val volumeSpikeCount: Int = 0,
     val firstFiveRedCount: Int = 0,
     val updateUrl: String? = null
 )
@@ -65,6 +71,12 @@ class DashboardViewModel @Inject constructor(
                 hammerCount = scanRepository.countTodayByPattern(PatternType.HAMMER),
                 invertedHammerCount = scanRepository.countTodayByPattern(PatternType.INVERTED_HAMMER),
                 pinBarCount = scanRepository.countTodayByPattern(PatternType.PIN_BAR),
+                shootingStarCount = scanRepository.countTodayByPattern(PatternType.SHOOTING_STAR),
+                emaCrossoverCount = scanRepository.countTodayByPattern(PatternType.EMA_CROSSOVER),
+                macdCrossoverCount = scanRepository.countTodayByPattern(PatternType.MACD_CROSSOVER),
+                breakoutCount = scanRepository.countTodayByPattern(PatternType.RANGE_BREAKOUT),
+                gapCount = scanRepository.countTodayByPattern(PatternType.GAP_DETECTION),
+                volumeSpikeCount = scanRepository.countTodayByPattern(PatternType.VOLUME_SPIKE),
                 firstFiveRedCount = scanRepository.countTodayByPattern(PatternType.RED_CANDLE)
             )
         }

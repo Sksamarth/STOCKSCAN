@@ -2,7 +2,10 @@ package com.stockscanner;
 
 import androidx.hilt.work.HiltWrapper_WorkerFactoryModule;
 import com.stockscanner.di.AppModule;
+import com.stockscanner.di.SupabaseModule;
+import com.stockscanner.viewmodel.AuthViewModel_HiltModules;
 import com.stockscanner.viewmodel.DashboardViewModel_HiltModules;
+import com.stockscanner.viewmodel.MainViewModel_HiltModules;
 import com.stockscanner.viewmodel.ResultsViewModel_HiltModules;
 import com.stockscanner.viewmodel.ScannerViewModel_HiltModules;
 import com.stockscanner.viewmodel.SettingsViewModel_HiltModules;
@@ -138,7 +141,8 @@ public final class StockScannerApp_HiltComponents {
           HiltWrapper_WorkerFactoryModule.class,
           ScannerWorker_HiltModule.class,
           ActivityRetainedCBuilderModule.class,
-          ServiceCBuilderModule.class
+          ServiceCBuilderModule.class,
+          SupabaseModule.class
       }
   )
   @Singleton
@@ -161,9 +165,11 @@ public final class StockScannerApp_HiltComponents {
 
   @Subcomponent(
       modules = {
+          AuthViewModel_HiltModules.KeyModule.class,
           DashboardViewModel_HiltModules.KeyModule.class,
           HiltWrapper_ActivityRetainedComponentManager_LifecycleModule.class,
           HiltWrapper_SavedStateHandleModule.class,
+          MainViewModel_HiltModules.KeyModule.class,
           ResultsViewModel_HiltModules.KeyModule.class,
           ScannerViewModel_HiltModules.KeyModule.class,
           SettingsViewModel_HiltModules.KeyModule.class,
@@ -205,8 +211,10 @@ public final class StockScannerApp_HiltComponents {
 
   @Subcomponent(
       modules = {
+          AuthViewModel_HiltModules.BindsModule.class,
           DashboardViewModel_HiltModules.BindsModule.class,
           HiltWrapper_HiltViewModelFactory_ViewModelModule.class,
+          MainViewModel_HiltModules.BindsModule.class,
           ResultsViewModel_HiltModules.BindsModule.class,
           ScannerViewModel_HiltModules.BindsModule.class,
           SettingsViewModel_HiltModules.BindsModule.class,

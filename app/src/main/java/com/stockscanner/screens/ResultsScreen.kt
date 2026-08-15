@@ -375,6 +375,52 @@ private fun ResultCard(item: ScanResult, onAddToWatchlist: () -> Unit) {
                     }
                 }
             }
+
+            if (item.pattern == PatternType.EMA_CROSSOVER) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            MaterialTheme.colorScheme.surface,
+                            RoundedCornerShape(8.dp)
+                        )
+                        .padding(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        PriceDetail(label = "Fast EMA", value = item.fastEma ?: 0.0)
+                        PriceDetail(label = "Slow EMA", value = item.slowEma ?: 0.0)
+                    }
+                }
+            }
+
+            if (item.pattern == PatternType.VOLUME_SPIKE) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            MaterialTheme.colorScheme.surface,
+                            RoundedCornerShape(8.dp)
+                        )
+                        .padding(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Current Volume", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(item.volume?.toString() ?: "0", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Avg Volume", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("%.0f".format(item.avgVolume ?: 0.0), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -481,6 +527,12 @@ fun getPatternColor(type: PatternType): Color {
         PatternType.INVERTED_HAMMER -> Color(0xFFFF9800)
         PatternType.PIN_BAR -> Color(0xFF2196F3)
         PatternType.DOJI -> Color(0xFF9C27B0)
+        PatternType.SHOOTING_STAR -> Color(0xFFFF5722) // Deep Orange
+        PatternType.EMA_CROSSOVER -> Color(0xFF673AB7) // Deep Purple
+        PatternType.MACD_CROSSOVER -> Color(0xFF009688) // Teal
+        PatternType.RANGE_BREAKOUT -> Color(0xFFE91E63) // Pink
+        PatternType.GAP_DETECTION -> Color(0xFFFF9800) // Orange
+        PatternType.VOLUME_SPIKE -> Color(0xFF03A9F4) // Light Blue
         PatternType.RED_CANDLE -> Color(0xFFF44336)
         PatternType.CUSTOM_MOVEMENT -> Color(0xFF3F51B5)
     }

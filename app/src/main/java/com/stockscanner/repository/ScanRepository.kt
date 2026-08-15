@@ -14,7 +14,9 @@ import com.stockscanner.scanner.DojiScanner
 import com.stockscanner.scanner.HammerScanner
 import com.stockscanner.scanner.InvertedHammerScanner
 import com.stockscanner.scanner.PinBarScanner
+import com.stockscanner.scanner.ShootingStarScanner
 import com.stockscanner.utils.DateTimeUtils
+import com.stockscanner.utils.IndicatorUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +36,7 @@ class ScanRepository @Inject constructor(
     private val invertedHammerScanner = InvertedHammerScanner()
     private val pinBarScanner = PinBarScanner()
     private val dojiScanner = DojiScanner()
+    private val shootingStarScanner = ShootingStarScanner()
 
     fun observeResults(): Flow<List<ScanResult>> =
         resultDao.observeAll().map { items ->
@@ -53,7 +56,11 @@ class ScanRepository @Inject constructor(
     }
 
     suspend fun ensureWatchlistLoaded(type: String) {
-        if (type == "CUSTOM" || !listOf("NIFTY_50", "NIFTY_100", "NIFTY_200", "NIFTY_500", "FO_STOCKS").contains(type)) return
+        val predefinedTypes = listOf(
+            "NIFTY_50", "NIFTY_NEXT_50", "NIFTY_100", "NIFTY_BANK", 
+            "NIFTY_500", "NIFTY_1000", "FO_STOCKS", "ALL"
+        )
+        if (type == "CUSTOM" || !predefinedTypes.contains(type)) return
         val existing = watchlistDao.getAll()
         if (existing.any { it.sourceType == type }) return
         val predefined = PredefinedWatchlists.toEntities(type)
@@ -63,7 +70,11 @@ class ScanRepository @Inject constructor(
     suspend fun setWatchlistType(type: String) {
         val settings = getSettings().copy(watchlistType = type)
         updateSettings(settings)
-        if (type == "CUSTOM" || !listOf("NIFTY_50", "NIFTY_100", "NIFTY_200", "NIFTY_500", "FO_STOCKS").contains(type)) return
+        val predefinedTypes = listOf(
+            "NIFTY_50", "NIFTY_NEXT_50", "NIFTY_100", "NIFTY_BANK", 
+            "NIFTY_500", "NIFTY_1000", "FO_STOCKS", "ALL"
+        )
+        if (type == "CUSTOM" || !predefinedTypes.contains(type)) return
         watchlistDao.clearPredefined()
         watchlistDao.upsertAll(PredefinedWatchlists.toEntities(type))
     }
@@ -94,7 +105,10 @@ class ScanRepository @Inject constructor(
         resultDao.clearAll()
         
         val watchlist = when {
-            listOf("NIFTY_50", "NIFTY_100", "NIFTY_200", "NIFTY_500", "FO_STOCKS").contains(type) -> {
+            listOf(
+                "NIFTY_50", "NIFTY_NEXT_50", "NIFTY_100", "NIFTY_BANK", 
+                "NIFTY_500", "NIFTY_1000", "FO_STOCKS", "ALL"
+            ).contains(type) -> {
                 watchlistDao.getBySourceType(type)
             }
             type == "CUSTOM" -> {
@@ -163,6 +177,156 @@ class ScanRepository @Inject constructor(
                 if (settings.dojiEnabled && dojiScanner.matches(latest)) {
                     matches += makeResult(stock.symbol, ltp, PatternType.DOJI, settings.timeframe, latest.epochMillis)
                 }
+                if (settings.shootingStarEnabled && shootingStarScanner.matches(latest)) {
+                    matches += makeResult(stock.symbol, ltp, PatternType.SHOOTING_STAR, settings.timeframe, latest.epochMillis)
+                }
+
+                // Custom EMA Crossover Logic
+                if (settings.emaCrossoverEnabled && candles.size >= maxOf(settings.fastEmaPeriod, settings.slowEmaPeriod) + 1) {
+                    val fastEmas = IndicatorUtils.calculateEMA(candles, settings.fastEmaPeriod)
+                    val slowEmas = IndicatorUtils.calculateEMA(candles, settings.slowEmaPeriod)
+
+                    val currFast = fastEmas.lastOrNull()
+                    val currSlow = slowEmas.lastOrNull()
+                    val prevFast = fastEmas.getOrNull(fastEmas.size - 2)
+                    val prevSlow = slowEmas.getOrNull(slowEmas.size - 2)
+
+                    if (currFast != null && currSlow != null && prevFast != null && prevSlow != null) {
+                        val crossed = (prevFast <= prevSlow && currFast > currSlow) || 
+                                    (prevFast >= prevSlow && currFast < currSlow)
+                        
+                        if (crossed) {
+                            matches += makeResult(
+                                symbol = stock.symbol,
+                                ltp = ltp,
+                                pattern = PatternType.EMA_CROSSOVER,
+                                timeframe = settings.timeframe,
+                                candleTime = latest.epochMillis,
+                                fastEma = currFast,
+                                slowEma = currSlow
+                            )
+                        }
+                    }
+                }
+
+                // MACD Crossover Logic
+                if (settings.macdCrossoverEnabled && candles.size >= maxOf(settings.macdFastPeriod, settings.macdSlowPeriod) + settings.macdSignalPeriod) {
+                    val macdResult = IndicatorUtils.calculateMACD(
+                        candles, 
+                        settings.macdFastPeriod, 
+                        settings.macdSlowPeriod, 
+                        settings.macdSignalPeriod
+                    )
+
+                    val currMacd = macdResult.macdLine.lastOrNull()
+                    val currSignal = macdResult.signalLine.lastOrNull()
+                    val prevMacd = macdResult.macdLine.getOrNull(macdResult.macdLine.size - 2)
+                    val prevSignal = macdResult.signalLine.getOrNull(macdResult.signalLine.size - 2)
+
+                    if (currMacd != null && currSignal != null && prevMacd != null && prevSignal != null) {
+                        val crossed = (prevMacd <= prevSignal && currMacd > currSignal) || 
+                                    (prevMacd >= prevSignal && currMacd < currSignal)
+                        
+                        if (crossed) {
+                            matches += makeResult(
+                                symbol = stock.symbol,
+                                ltp = ltp,
+                                pattern = PatternType.MACD_CROSSOVER,
+                                timeframe = settings.timeframe,
+                                candleTime = latest.epochMillis
+                            )
+                        }
+                    }
+                }
+
+                // Range Breakout Logic
+                if (settings.breakoutEnabled) {
+                    val startTime = try { java.time.LocalTime.parse(settings.breakoutStartTime) } catch (e: Exception) { null }
+                    val endTime = try { java.time.LocalTime.parse(settings.breakoutEndTime) } catch (e: Exception) { null }
+
+                    if (startTime != null && endTime != null) {
+                        val rangeCandles = candles.filter { candle ->
+                            val time = java.time.Instant.ofEpochMilli(candle.epochMillis).atZone(DateTimeUtils.istZone).toLocalTime()
+                            (time.isAfter(startTime) || time == startTime) && time.isBefore(endTime)
+                        }
+
+                        if (rangeCandles.isNotEmpty()) {
+                            val rangeHigh = rangeCandles.maxOf { it.high }
+                            val rangeLow = rangeCandles.minOf { it.low }
+                            val prevClose = candles.getOrNull(candles.size - 2)?.close ?: 0.0
+                            val currClose = latest.close
+
+                            val brokeHigh = (settings.breakoutType == "HIGH" || settings.breakoutType == "BOTH") && 
+                                           (prevClose <= rangeHigh && currClose > rangeHigh)
+                            val brokeLow = (settings.breakoutType == "LOW" || settings.breakoutType == "BOTH") && 
+                                          (prevClose >= rangeLow && currClose < rangeLow)
+
+                            if (brokeHigh || brokeLow) {
+                                matches += makeResult(
+                                    symbol = stock.symbol,
+                                    ltp = ltp,
+                                    pattern = PatternType.RANGE_BREAKOUT,
+                                    timeframe = settings.timeframe,
+                                    candleTime = latest.epochMillis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Gap Detection Logic
+                if (settings.gapEnabled && candles.size >= 2) {
+                    val todayCandle = candles.last()
+                    // Find the last candle of the previous day
+                    val todayDate = java.time.Instant.ofEpochMilli(todayCandle.epochMillis).atZone(DateTimeUtils.istZone).toLocalDate()
+                    val prevDayCandle = candles.reversed().firstOrNull { 
+                        java.time.Instant.ofEpochMilli(it.epochMillis).atZone(DateTimeUtils.istZone).toLocalDate().isBefore(todayDate)
+                    }
+
+                    if (prevDayCandle != null) {
+                        val prevClose = prevDayCandle.close
+                        val todayOpen = todayCandle.open
+                        val gapPct = ((todayOpen - prevClose) / prevClose) * 100.0
+                        
+                        val meetsThreshold = Math.abs(gapPct) >= settings.gapPercentage
+                        val correctDirection = when (settings.gapDirection) {
+                            "UP" -> gapPct > 0
+                            "DOWN" -> gapPct < 0
+                            else -> true
+                        }
+
+                        if (meetsThreshold && correctDirection) {
+                            matches += makeResult(
+                                symbol = stock.symbol,
+                                ltp = ltp,
+                                pattern = PatternType.GAP_DETECTION,
+                                timeframe = settings.timeframe,
+                                candleTime = latest.epochMillis
+                            )
+                        }
+                    }
+                }
+
+                // Volume Spike Logic
+                if (settings.volumeSpikeEnabled && candles.size >= settings.volumeSpikePeriod + 1) {
+                    val volumes = candles.map { it.volume?.toDouble() ?: 0.0 }
+                    val avgVolumes = IndicatorUtils.calculateSMA(volumes.dropLast(1), settings.volumeSpikePeriod)
+                    val avgVol = avgVolumes.lastOrNull()
+                    val currVol = volumes.last()
+
+                    if (avgVol != null && avgVol > 0 && currVol >= avgVol * settings.volumeSpikeMultiplier) {
+                        matches += makeResult(
+                            symbol = stock.symbol,
+                            ltp = ltp,
+                            pattern = PatternType.VOLUME_SPIKE,
+                            timeframe = settings.timeframe,
+                            candleTime = latest.epochMillis,
+                            volume = latest.volume,
+                            avgVolume = avgVol
+                        )
+                    }
+                }
+
                 if (settings.redCandleEnabled && latest.close < latest.open) {
                     matches += makeResult(
                         symbol = stock.symbol,
@@ -377,7 +541,11 @@ class ScanRepository @Inject constructor(
         timeframe: Timeframe,
         candleTime: Long,
         open: Double? = null,
-        close: Double? = null
+        close: Double? = null,
+        fastEma: Double? = null,
+        slowEma: Double? = null,
+        volume: Long? = null,
+        avgVolume: Double? = null
     ): ScanResult {
         return ScanResult(
             symbol = symbol,
@@ -387,7 +555,11 @@ class ScanRepository @Inject constructor(
             detectionTimeMillis = System.currentTimeMillis(),
             openPrice = open,
             closePrice = close,
-            candleTimeMillis = candleTime
+            candleTimeMillis = candleTime,
+            fastEma = fastEma,
+            slowEma = slowEma,
+            volume = volume,
+            avgVolume = avgVolume
         )
     }
 }
@@ -409,7 +581,11 @@ private fun ScanResultEntity.toDomain(): ScanResult = ScanResult(
     endClose = endClose,
     percentageChange = percentageChange,
     direction = direction,
-    tradingDays = tradingDays
+    tradingDays = tradingDays,
+    fastEma = fastEma,
+    slowEma = slowEma,
+    volume = volume,
+    avgVolume = avgVolume
 )
 
 private fun ScanResult.toEntity(): ScanResultEntity = ScanResultEntity(
@@ -430,7 +606,11 @@ private fun ScanResult.toEntity(): ScanResultEntity = ScanResultEntity(
     endClose = endClose,
     percentageChange = percentageChange,
     direction = direction,
-    tradingDays = tradingDays
+    tradingDays = tradingDays,
+    fastEma = fastEma,
+    slowEma = slowEma,
+    volume = volume,
+    avgVolume = avgVolume
 )
 
 private fun UserPreferenceEntity?.toDomain(): ScannerSettings {
@@ -440,6 +620,24 @@ private fun UserPreferenceEntity?.toDomain(): ScannerSettings {
         invertedHammerEnabled = item.invertedHammerEnabled,
         pinBarEnabled = item.pinBarEnabled,
         dojiEnabled = item.dojiEnabled,
+        shootingStarEnabled = item.shootingStarEnabled,
+        emaCrossoverEnabled = item.emaCrossoverEnabled,
+        fastEmaPeriod = item.fastEmaPeriod,
+        slowEmaPeriod = item.slowEmaPeriod,
+        macdCrossoverEnabled = item.macdCrossoverEnabled,
+        macdFastPeriod = item.macdFastPeriod,
+        macdSlowPeriod = item.macdSlowPeriod,
+        macdSignalPeriod = item.macdSignalPeriod,
+        breakoutEnabled = item.breakoutEnabled,
+        breakoutStartTime = item.breakoutStartTime,
+        breakoutEndTime = item.breakoutEndTime,
+        breakoutType = item.breakoutType,
+        gapEnabled = item.gapEnabled,
+        gapPercentage = item.gapPercentage,
+        gapDirection = item.gapDirection,
+        volumeSpikeEnabled = item.volumeSpikeEnabled,
+        volumeSpikeMultiplier = item.volumeSpikeMultiplier,
+        volumeSpikePeriod = item.volumeSpikePeriod,
         redCandleEnabled = item.redCandleEnabled,
         timeframe = Timeframe.valueOf(item.timeframe),
         notificationsEnabled = item.notificationsEnabled,
@@ -457,6 +655,24 @@ private fun ScannerSettings.toEntity() = UserPreferenceEntity(
     invertedHammerEnabled = invertedHammerEnabled,
     pinBarEnabled = pinBarEnabled,
     dojiEnabled = dojiEnabled,
+    shootingStarEnabled = shootingStarEnabled,
+    emaCrossoverEnabled = emaCrossoverEnabled,
+    fastEmaPeriod = fastEmaPeriod,
+    slowEmaPeriod = slowEmaPeriod,
+    macdCrossoverEnabled = macdCrossoverEnabled,
+    macdFastPeriod = macdFastPeriod,
+    macdSlowPeriod = macdSlowPeriod,
+    macdSignalPeriod = macdSignalPeriod,
+    breakoutEnabled = breakoutEnabled,
+    breakoutStartTime = breakoutStartTime,
+    breakoutEndTime = breakoutEndTime,
+    breakoutType = breakoutType,
+    gapEnabled = gapEnabled,
+    gapPercentage = gapPercentage,
+    gapDirection = gapDirection,
+    volumeSpikeEnabled = volumeSpikeEnabled,
+    volumeSpikeMultiplier = volumeSpikeMultiplier,
+    volumeSpikePeriod = volumeSpikePeriod,
     redCandleEnabled = redCandleEnabled,
     timeframe = timeframe.name,
     notificationsEnabled = notificationsEnabled,

@@ -3,6 +3,7 @@ package com.stockscanner.utils;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import com.stockscanner.BuildConfig;
 import com.stockscanner.network.GitHubApi;
 import dagger.hilt.android.qualifiers.ApplicationContext;
 import javax.inject.Inject;

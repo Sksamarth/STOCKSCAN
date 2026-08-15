@@ -16,10 +16,13 @@ class ScannerWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val scanRepository: ScanRepository,
+    private val authRepository: com.stockscanner.repository.AuthRepository,
     private val notificationManager: StockNotificationManager,
     private val scheduler: ScannerWorkScheduler
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        if (!authRepository.hasValidSession()) return Result.failure()
+
         val isFiveMinuteLoop = inputData.getBoolean(KEY_FIVE_MINUTE_LOOP, false)
         return try {
             val settings = scanRepository.getSettings()
