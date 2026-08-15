@@ -27,19 +27,24 @@ class MarketRepository @Inject constructor(
             
             val response = if (isToday) {
                 // For Today: Use 1d or 1mo range relative to now
-                val range = if (timeframe == Timeframe.ONE_DAY) "1mo" else "2d"
+                val range = if (timeframe == Timeframe.ONE_DAY) "6mo" else "5d"
                 api.getChartData(symbol = instrumentKey, interval = interval, range = range)
             } else {
                 // For Custom Date: Use specific period1 and period2
-                // We take from the start of the target day to the end of it
-                val startOfDay = targetDate.atStartOfDay(DateTimeUtils.istZone).toEpochSecond()
-                val endOfDay = targetDate.plusDays(1).atStartOfDay(DateTimeUtils.istZone).toEpochSecond()
+                // Ensure we get enough "back candles" for indicators (e.g. Volume SMA 20)
+                // Fetching from 3 months back for Daily, or 5 days back for Intraday
+                val startSecs = if (timeframe == Timeframe.ONE_DAY) {
+                    targetDate.minusMonths(3).atStartOfDay(DateTimeUtils.istZone).toEpochSecond()
+                } else {
+                    targetDate.minusDays(5).atStartOfDay(DateTimeUtils.istZone).toEpochSecond()
+                }
+                val endSecs = targetDate.plusDays(1).atStartOfDay(DateTimeUtils.istZone).toEpochSecond()
                 
                 api.getChartData(
                     symbol = instrumentKey, 
                     interval = interval, 
-                    period1 = startOfDay, 
-                    period2 = endOfDay
+                    period1 = startSecs, 
+                    period2 = endSecs
                 )
             }
             

@@ -131,8 +131,14 @@ class ScanRepository @Inject constructor(
             try {
                 val candles = marketRepository.getLatestCandles(stock.instrumentKey, settings.timeframe, targetDate)
                 
-                // PICK THE LATEST CLOSED CANDLE
-                val latest = candles.lastOrNull()
+                // PICK THE LATEST CLOSED CANDLE ON OR BEFORE THE TARGET DATE
+                var filteredCandles = candles
+                if (targetDate != DateTimeUtils.todayIst()) {
+                    val targetEndOfDayMillis = targetDate.plusDays(1).atStartOfDay(DateTimeUtils.istZone).toInstant().toEpochMilli()
+                    filteredCandles = candles.filter { it.epochMillis < targetEndOfDayMillis }
+                }
+                
+                val latest = filteredCandles.lastOrNull()
                 
                 if (latest == null) {
                     failedCount++
@@ -182,9 +188,9 @@ class ScanRepository @Inject constructor(
                 }
 
                 // Custom EMA Crossover Logic
-                if (settings.emaCrossoverEnabled && candles.size >= maxOf(settings.fastEmaPeriod, settings.slowEmaPeriod) + 1) {
-                    val fastEmas = IndicatorUtils.calculateEMA(candles, settings.fastEmaPeriod)
-                    val slowEmas = IndicatorUtils.calculateEMA(candles, settings.slowEmaPeriod)
+                if (settings.emaCrossoverEnabled && filteredCandles.size >= maxOf(settings.fastEmaPeriod, settings.slowEmaPeriod) + 1) {
+                    val fastEmas = IndicatorUtils.calculateEMA(filteredCandles, settings.fastEmaPeriod)
+                    val slowEmas = IndicatorUtils.calculateEMA(filteredCandles, settings.slowEmaPeriod)
 
                     val currFast = fastEmas.lastOrNull()
                     val currSlow = slowEmas.lastOrNull()
@@ -210,9 +216,9 @@ class ScanRepository @Inject constructor(
                 }
 
                 // MACD Crossover Logic
-                if (settings.macdCrossoverEnabled && candles.size >= maxOf(settings.macdFastPeriod, settings.macdSlowPeriod) + settings.macdSignalPeriod) {
+                if (settings.macdCrossoverEnabled && filteredCandles.size >= maxOf(settings.macdFastPeriod, settings.macdSlowPeriod) + settings.macdSignalPeriod) {
                     val macdResult = IndicatorUtils.calculateMACD(
-                        candles, 
+                        filteredCandles, 
                         settings.macdFastPeriod, 
                         settings.macdSlowPeriod, 
                         settings.macdSignalPeriod
@@ -245,7 +251,7 @@ class ScanRepository @Inject constructor(
                     val endTime = try { java.time.LocalTime.parse(settings.breakoutEndTime) } catch (e: Exception) { null }
 
                     if (startTime != null && endTime != null) {
-                        val rangeCandles = candles.filter { candle ->
+                        val rangeCandles = filteredCandles.filter { candle ->
                             val time = java.time.Instant.ofEpochMilli(candle.epochMillis).atZone(DateTimeUtils.istZone).toLocalTime()
                             (time.isAfter(startTime) || time == startTime) && time.isBefore(endTime)
                         }
@@ -253,7 +259,7 @@ class ScanRepository @Inject constructor(
                         if (rangeCandles.isNotEmpty()) {
                             val rangeHigh = rangeCandles.maxOf { it.high }
                             val rangeLow = rangeCandles.minOf { it.low }
-                            val prevClose = candles.getOrNull(candles.size - 2)?.close ?: 0.0
+                            val prevClose = filteredCandles.getOrNull(filteredCandles.size - 2)?.close ?: 0.0
                             val currClose = latest.close
 
                             val brokeHigh = (settings.breakoutType == "HIGH" || settings.breakoutType == "BOTH") && 
@@ -275,12 +281,12 @@ class ScanRepository @Inject constructor(
                 }
 
                 // Gap Detection Logic
-                if (settings.gapEnabled && candles.size >= 2) {
-                    val todayCandle = candles.last()
+                if (settings.gapEnabled && filteredCandles.size >= 2) {
+                    val todayCandle = filteredCandles.last()
                     // Find the last candle of the previous day
-                    val todayDate = java.time.Instant.ofEpochMilli(todayCandle.epochMillis).atZone(DateTimeUtils.istZone).toLocalDate()
-                    val prevDayCandle = candles.reversed().firstOrNull { 
-                        java.time.Instant.ofEpochMilli(it.epochMillis).atZone(DateTimeUtils.istZone).toLocalDate().isBefore(todayDate)
+                    val todayDateInstant = java.time.Instant.ofEpochMilli(todayCandle.epochMillis).atZone(DateTimeUtils.istZone).toLocalDate()
+                    val prevDayCandle = filteredCandles.reversed().firstOrNull { 
+                        java.time.Instant.ofEpochMilli(it.epochMillis).atZone(DateTimeUtils.istZone).toLocalDate().isBefore(todayDateInstant)
                     }
 
                     if (prevDayCandle != null) {
@@ -308,8 +314,8 @@ class ScanRepository @Inject constructor(
                 }
 
                 // Volume Spike Logic
-                if (settings.volumeSpikeEnabled && candles.size >= settings.volumeSpikePeriod + 1) {
-                    val volumes = candles.map { it.volume?.toDouble() ?: 0.0 }
+                if (settings.volumeSpikeEnabled && filteredCandles.size >= settings.volumeSpikePeriod + 1) {
+                    val volumes = filteredCandles.map { it.volume?.toDouble() ?: 0.0 }
                     val avgVolumes = IndicatorUtils.calculateSMA(volumes.dropLast(1), settings.volumeSpikePeriod)
                     val avgVol = avgVolumes.lastOrNull()
                     val currVol = volumes.last()

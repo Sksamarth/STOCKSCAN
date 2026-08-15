@@ -443,31 +443,25 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
 
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
-      static String com_stockscanner_viewmodel_SplashViewModel = "com.stockscanner.viewmodel.SplashViewModel";
-
-      static String com_stockscanner_viewmodel_DashboardViewModel = "com.stockscanner.viewmodel.DashboardViewModel";
+      static String com_stockscanner_viewmodel_ScannerViewModel = "com.stockscanner.viewmodel.ScannerViewModel";
 
       static String com_stockscanner_viewmodel_AuthViewModel = "com.stockscanner.viewmodel.AuthViewModel";
-
-      static String com_stockscanner_viewmodel_ScannerViewModel = "com.stockscanner.viewmodel.ScannerViewModel";
 
       static String com_stockscanner_viewmodel_ResultsViewModel = "com.stockscanner.viewmodel.ResultsViewModel";
 
       static String com_stockscanner_viewmodel_SettingsViewModel = "com.stockscanner.viewmodel.SettingsViewModel";
 
+      static String com_stockscanner_viewmodel_DashboardViewModel = "com.stockscanner.viewmodel.DashboardViewModel";
+
       static String com_stockscanner_viewmodel_MainViewModel = "com.stockscanner.viewmodel.MainViewModel";
 
-      @KeepFieldType
-      SplashViewModel com_stockscanner_viewmodel_SplashViewModel2;
-
-      @KeepFieldType
-      DashboardViewModel com_stockscanner_viewmodel_DashboardViewModel2;
-
-      @KeepFieldType
-      AuthViewModel com_stockscanner_viewmodel_AuthViewModel2;
+      static String com_stockscanner_viewmodel_SplashViewModel = "com.stockscanner.viewmodel.SplashViewModel";
 
       @KeepFieldType
       ScannerViewModel com_stockscanner_viewmodel_ScannerViewModel2;
+
+      @KeepFieldType
+      AuthViewModel com_stockscanner_viewmodel_AuthViewModel2;
 
       @KeepFieldType
       ResultsViewModel com_stockscanner_viewmodel_ResultsViewModel2;
@@ -476,7 +470,13 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
       SettingsViewModel com_stockscanner_viewmodel_SettingsViewModel2;
 
       @KeepFieldType
+      DashboardViewModel com_stockscanner_viewmodel_DashboardViewModel2;
+
+      @KeepFieldType
       MainViewModel com_stockscanner_viewmodel_MainViewModel2;
+
+      @KeepFieldType
+      SplashViewModel com_stockscanner_viewmodel_SplashViewModel2;
     }
   }
 
@@ -535,40 +535,40 @@ public final class DaggerStockScannerApp_HiltComponents_SingletonC {
 
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
+      static String com_stockscanner_viewmodel_SettingsViewModel = "com.stockscanner.viewmodel.SettingsViewModel";
+
+      static String com_stockscanner_viewmodel_AuthViewModel = "com.stockscanner.viewmodel.AuthViewModel";
+
+      static String com_stockscanner_viewmodel_MainViewModel = "com.stockscanner.viewmodel.MainViewModel";
+
+      static String com_stockscanner_viewmodel_ResultsViewModel = "com.stockscanner.viewmodel.ResultsViewModel";
+
+      static String com_stockscanner_viewmodel_ScannerViewModel = "com.stockscanner.viewmodel.ScannerViewModel";
+
       static String com_stockscanner_viewmodel_DashboardViewModel = "com.stockscanner.viewmodel.DashboardViewModel";
 
       static String com_stockscanner_viewmodel_SplashViewModel = "com.stockscanner.viewmodel.SplashViewModel";
 
-      static String com_stockscanner_viewmodel_ResultsViewModel = "com.stockscanner.viewmodel.ResultsViewModel";
+      @KeepFieldType
+      SettingsViewModel com_stockscanner_viewmodel_SettingsViewModel2;
 
-      static String com_stockscanner_viewmodel_AuthViewModel = "com.stockscanner.viewmodel.AuthViewModel";
+      @KeepFieldType
+      AuthViewModel com_stockscanner_viewmodel_AuthViewModel2;
 
-      static String com_stockscanner_viewmodel_ScannerViewModel = "com.stockscanner.viewmodel.ScannerViewModel";
+      @KeepFieldType
+      MainViewModel com_stockscanner_viewmodel_MainViewModel2;
 
-      static String com_stockscanner_viewmodel_SettingsViewModel = "com.stockscanner.viewmodel.SettingsViewModel";
+      @KeepFieldType
+      ResultsViewModel com_stockscanner_viewmodel_ResultsViewModel2;
 
-      static String com_stockscanner_viewmodel_MainViewModel = "com.stockscanner.viewmodel.MainViewModel";
+      @KeepFieldType
+      ScannerViewModel com_stockscanner_viewmodel_ScannerViewModel2;
 
       @KeepFieldType
       DashboardViewModel com_stockscanner_viewmodel_DashboardViewModel2;
 
       @KeepFieldType
       SplashViewModel com_stockscanner_viewmodel_SplashViewModel2;
-
-      @KeepFieldType
-      ResultsViewModel com_stockscanner_viewmodel_ResultsViewModel2;
-
-      @KeepFieldType
-      AuthViewModel com_stockscanner_viewmodel_AuthViewModel2;
-
-      @KeepFieldType
-      ScannerViewModel com_stockscanner_viewmodel_ScannerViewModel2;
-
-      @KeepFieldType
-      SettingsViewModel com_stockscanner_viewmodel_SettingsViewModel2;
-
-      @KeepFieldType
-      MainViewModel com_stockscanner_viewmodel_MainViewModel2;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
