@@ -101,7 +101,6 @@ class ScanRepository @Inject constructor(
         val type = settings.watchlistType
         ensureWatchlistLoaded(type)
         
-        // Clear previous results before a fresh scan
         resultDao.clearAll()
         
         val watchlist = when {
@@ -126,172 +125,197 @@ class ScanRepository @Inject constructor(
 
         for (stock in watchlist) {
             processedCount++
-            kotlinx.coroutines.yield() // Ensure loop is cooperative with cancellation
+            kotlinx.coroutines.yield()
             
             try {
-                val candles = marketRepository.getLatestCandles(stock.instrumentKey, settings.timeframe, targetDate)
+                val allCandles = marketRepository.getLatestCandles(stock.instrumentKey, settings.timeframe, targetDate)
+                if (allCandles.isEmpty()) {
+                    failedCount++
+                    continue
+                }
+
+                // IDENTIFY CLOSED VS LIVE CANDLES
+                val isToday = targetDate == DateTimeUtils.todayIst()
+                val lastCandle = allCandles.last()
+                val isLastCandleLive = isToday && checkIfLive(lastCandle, settings.timeframe)
+                
+                // For most patterns, we only want CLOSED candles
+                val closedCandles = if (isLastCandleLive) allCandles.dropLast(1) else allCandles
                 
                 // PICK THE LATEST CLOSED CANDLE ON OR BEFORE THE TARGET DATE
-                var filteredCandles = candles
-                if (targetDate != DateTimeUtils.todayIst()) {
+                var targetDayClosed = closedCandles
+                if (!isToday) {
                     val targetEndOfDayMillis = targetDate.plusDays(1).atStartOfDay(DateTimeUtils.istZone).toInstant().toEpochMilli()
-                    filteredCandles = candles.filter { it.epochMillis < targetEndOfDayMillis }
+                    targetDayClosed = closedCandles.filter { it.epochMillis < targetEndOfDayMillis }
                 }
                 
-                val latest = filteredCandles.lastOrNull()
+                val latest = targetDayClosed.lastOrNull()
                 
-                if (latest == null) {
-                    failedCount++
-                }
-
-                // Debug logging for the first few stocks
+                // Debug logging (first 10)
                 if (latest != null && processedCount <= 10) {
-                    val isHammer = hammerScanner.matches(latest)
-                    val isInvHammer = invertedHammerScanner.matches(latest)
-                    val isPinBar = pinBarScanner.matches(latest)
-                    val isDoji = dojiScanner.matches(latest)
-                    val isRed = latest.close < latest.open
-                    
-                    val body = Math.abs(latest.close - latest.open)
-                    val mainWick = Math.max(latest.high - Math.max(latest.open, latest.close), Math.min(latest.open, latest.close) - latest.low)
-                    val ratio = if (body > 0) "%.1f".format(mainWick / body) else "Inf"
-                    
-                    val logicLog = "O:${latest.open} H:${latest.high} L:${latest.low} C:${latest.close}\n" +
-                                 "Ratio:${ratio}x | H:$isHammer IH:$isInvHammer P:$isPinBar D:$isDoji R:$isRed"
-                    val zdt = java.time.Instant.ofEpochMilli(latest.epochMillis).atZone(DateTimeUtils.istZone)
-                    val dateStr = zdt.toLocalDate().toString()
-                    val timeStr = zdt.toLocalTime().toString()
-                    
-                    updateScanMessage("Analyzing $processedCount/$totalToProcess: ${stock.symbol}\n$dateStr $timeStr | $logicLog\nMatches: ${matches.size}")
+                    updateScanMessage("Analyzing $processedCount/$totalToProcess: ${stock.symbol}\nPrice: ${latest.close}\nMatches: ${matches.size}")
                 } else {
-                    updateScanMessage("Scanning $processedCount/$totalToProcess: ${stock.symbol}\nMatches found: ${matches.size} | Failed: $failedCount")
+                    updateScanMessage("Scanning $processedCount/$totalToProcess: ${stock.symbol}\nMatches: ${matches.size} | Failed: $failedCount")
                 }
 
-                if (latest == null) continue
+                if (latest == null) {
+                    // Skip pattern checks if no candle has closed yet, but proceed to Gap which can use live candles
+                } else {
+                    val ltp = latest.close
 
-                val ltp = latest.close // Always use the close of the completed candle for pricing accuracy
-
-                if (settings.hammerEnabled && hammerScanner.matches(latest)) {
-                    matches += makeResult(stock.symbol, ltp, PatternType.HAMMER, settings.timeframe, latest.epochMillis)
-                }
-                if (settings.invertedHammerEnabled && invertedHammerScanner.matches(latest)) {
-                    matches += makeResult(stock.symbol, ltp, PatternType.INVERTED_HAMMER, settings.timeframe, latest.epochMillis)
-                }
-                if (settings.pinBarEnabled && pinBarScanner.matches(latest)) {
-                    matches += makeResult(stock.symbol, ltp, PatternType.PIN_BAR, settings.timeframe, latest.epochMillis)
-                }
-                if (settings.dojiEnabled && dojiScanner.matches(latest)) {
-                    matches += makeResult(stock.symbol, ltp, PatternType.DOJI, settings.timeframe, latest.epochMillis)
-                }
-                if (settings.shootingStarEnabled && shootingStarScanner.matches(latest)) {
-                    matches += makeResult(stock.symbol, ltp, PatternType.SHOOTING_STAR, settings.timeframe, latest.epochMillis)
-                }
-
-                // Custom EMA Crossover Logic
-                if (settings.emaCrossoverEnabled && filteredCandles.size >= maxOf(settings.fastEmaPeriod, settings.slowEmaPeriod) + 1) {
-                    val fastEmas = IndicatorUtils.calculateEMA(filteredCandles, settings.fastEmaPeriod)
-                    val slowEmas = IndicatorUtils.calculateEMA(filteredCandles, settings.slowEmaPeriod)
-
-                    val currFast = fastEmas.lastOrNull()
-                    val currSlow = slowEmas.lastOrNull()
-                    val prevFast = fastEmas.getOrNull(fastEmas.size - 2)
-                    val prevSlow = slowEmas.getOrNull(slowEmas.size - 2)
-
-                    if (currFast != null && currSlow != null && prevFast != null && prevSlow != null) {
-                        val crossed = (prevFast <= prevSlow && currFast > currSlow) || 
-                                    (prevFast >= prevSlow && currFast < currSlow)
-                        
-                        if (crossed) {
-                            matches += makeResult(
-                                symbol = stock.symbol,
-                                ltp = ltp,
-                                pattern = PatternType.EMA_CROSSOVER,
-                                timeframe = settings.timeframe,
-                                candleTime = latest.epochMillis,
-                                fastEma = currFast,
-                                slowEma = currSlow
-                            )
-                        }
+                    if (settings.hammerEnabled && hammerScanner.matches(latest)) {
+                        matches += makeResult(stock.symbol, ltp, PatternType.HAMMER, settings.timeframe, latest.epochMillis)
                     }
-                }
-
-                // MACD Crossover Logic
-                if (settings.macdCrossoverEnabled && filteredCandles.size >= maxOf(settings.macdFastPeriod, settings.macdSlowPeriod) + settings.macdSignalPeriod) {
-                    val macdResult = IndicatorUtils.calculateMACD(
-                        filteredCandles, 
-                        settings.macdFastPeriod, 
-                        settings.macdSlowPeriod, 
-                        settings.macdSignalPeriod
-                    )
-
-                    val currMacd = macdResult.macdLine.lastOrNull()
-                    val currSignal = macdResult.signalLine.lastOrNull()
-                    val prevMacd = macdResult.macdLine.getOrNull(macdResult.macdLine.size - 2)
-                    val prevSignal = macdResult.signalLine.getOrNull(macdResult.signalLine.size - 2)
-
-                    if (currMacd != null && currSignal != null && prevMacd != null && prevSignal != null) {
-                        val crossed = (prevMacd <= prevSignal && currMacd > currSignal) || 
-                                    (prevMacd >= prevSignal && currMacd < currSignal)
-                        
-                        if (crossed) {
-                            matches += makeResult(
-                                symbol = stock.symbol,
-                                ltp = ltp,
-                                pattern = PatternType.MACD_CROSSOVER,
-                                timeframe = settings.timeframe,
-                                candleTime = latest.epochMillis
-                            )
-                        }
+                    if (settings.invertedHammerEnabled && invertedHammerScanner.matches(latest)) {
+                        matches += makeResult(stock.symbol, ltp, PatternType.INVERTED_HAMMER, settings.timeframe, latest.epochMillis)
                     }
-                }
+                    if (settings.pinBarEnabled && pinBarScanner.matches(latest)) {
+                        matches += makeResult(stock.symbol, ltp, PatternType.PIN_BAR, settings.timeframe, latest.epochMillis)
+                    }
+                    if (settings.dojiEnabled && dojiScanner.matches(latest)) {
+                        matches += makeResult(stock.symbol, ltp, PatternType.DOJI, settings.timeframe, latest.epochMillis)
+                    }
+                    if (settings.shootingStarEnabled && shootingStarScanner.matches(latest)) {
+                        matches += makeResult(stock.symbol, ltp, PatternType.SHOOTING_STAR, settings.timeframe, latest.epochMillis)
+                    }
 
-                // Range Breakout Logic
-                if (settings.breakoutEnabled) {
-                    val startTime = try { java.time.LocalTime.parse(settings.breakoutStartTime) } catch (e: Exception) { null }
-                    val endTime = try { java.time.LocalTime.parse(settings.breakoutEndTime) } catch (e: Exception) { null }
+                    // Custom EMA Crossover Logic
+                    if (settings.emaCrossoverEnabled && targetDayClosed.size >= maxOf(settings.fastEmaPeriod, settings.slowEmaPeriod) + 1) {
+                        val fastEmas = IndicatorUtils.calculateEMA(targetDayClosed, settings.fastEmaPeriod)
+                        val slowEmas = IndicatorUtils.calculateEMA(targetDayClosed, settings.slowEmaPeriod)
 
-                    if (startTime != null && endTime != null) {
-                        val rangeCandles = filteredCandles.filter { candle ->
-                            val time = java.time.Instant.ofEpochMilli(candle.epochMillis).atZone(DateTimeUtils.istZone).toLocalTime()
-                            (time.isAfter(startTime) || time == startTime) && time.isBefore(endTime)
-                        }
+                        val currFast = fastEmas.lastOrNull()
+                        val currSlow = slowEmas.lastOrNull()
+                        val prevFast = fastEmas.getOrNull(fastEmas.size - 2)
+                        val prevSlow = slowEmas.getOrNull(slowEmas.size - 2)
 
-                        if (rangeCandles.isNotEmpty()) {
-                            val rangeHigh = rangeCandles.maxOf { it.high }
-                            val rangeLow = rangeCandles.minOf { it.low }
-                            val prevClose = filteredCandles.getOrNull(filteredCandles.size - 2)?.close ?: 0.0
-                            val currClose = latest.close
-
-                            val brokeHigh = (settings.breakoutType == "HIGH" || settings.breakoutType == "BOTH") && 
-                                           (prevClose <= rangeHigh && currClose > rangeHigh)
-                            val brokeLow = (settings.breakoutType == "LOW" || settings.breakoutType == "BOTH") && 
-                                          (prevClose >= rangeLow && currClose < rangeLow)
-
-                            if (brokeHigh || brokeLow) {
+                        if (currFast != null && currSlow != null && prevFast != null && prevSlow != null) {
+                            val crossed = (prevFast <= prevSlow && currFast > currSlow) || 
+                                        (prevFast >= prevSlow && currFast < currSlow)
+                            
+                            if (crossed) {
                                 matches += makeResult(
                                     symbol = stock.symbol,
                                     ltp = ltp,
-                                    pattern = PatternType.RANGE_BREAKOUT,
+                                    pattern = PatternType.EMA_CROSSOVER,
+                                    timeframe = settings.timeframe,
+                                    candleTime = latest.epochMillis,
+                                    fastEma = currFast,
+                                    slowEma = currSlow
+                                )
+                            }
+                        }
+                    }
+
+                    // MACD Crossover Logic
+                    if (settings.macdCrossoverEnabled && targetDayClosed.size >= maxOf(settings.macdFastPeriod, settings.macdSlowPeriod) + settings.macdSignalPeriod) {
+                        val macdResult = IndicatorUtils.calculateMACD(
+                            targetDayClosed, 
+                            settings.macdFastPeriod, 
+                            settings.macdSlowPeriod, 
+                            settings.macdSignalPeriod
+                        )
+
+                        val currMacd = macdResult.macdLine.lastOrNull()
+                        val currSignal = macdResult.signalLine.lastOrNull()
+                        val prevMacd = macdResult.macdLine.getOrNull(macdResult.macdLine.size - 2)
+                        val prevSignal = macdResult.signalLine.getOrNull(macdResult.signalLine.size - 2)
+
+                        if (currMacd != null && currSignal != null && prevMacd != null && prevSignal != null) {
+                            val crossed = (prevMacd <= prevSignal && currMacd > currSignal) || 
+                                        (prevMacd >= prevSignal && currMacd < currSignal)
+                            
+                            if (crossed) {
+                                matches += makeResult(
+                                    symbol = stock.symbol,
+                                    ltp = ltp,
+                                    pattern = PatternType.MACD_CROSSOVER,
                                     timeframe = settings.timeframe,
                                     candleTime = latest.epochMillis
                                 )
                             }
                         }
                     }
-                }
 
-                // Gap Detection Logic
-                if (settings.gapEnabled && filteredCandles.size >= 2) {
-                    val todayCandle = filteredCandles.last()
-                    // Find the last candle of the previous day
-                    val todayDateInstant = java.time.Instant.ofEpochMilli(todayCandle.epochMillis).atZone(DateTimeUtils.istZone).toLocalDate()
-                    val prevDayCandle = filteredCandles.reversed().firstOrNull { 
-                        java.time.Instant.ofEpochMilli(it.epochMillis).atZone(DateTimeUtils.istZone).toLocalDate().isBefore(todayDateInstant)
+                    // Range Breakout Logic
+                    if (settings.breakoutEnabled) {
+                        val startTime = try { java.time.LocalTime.parse(settings.breakoutStartTime) } catch (e: Exception) { null }
+                        val endTime = try { java.time.LocalTime.parse(settings.breakoutEndTime) } catch (e: Exception) { null }
+
+                        if (startTime != null && endTime != null) {
+                            val rangeCandles = targetDayClosed.filter { candle ->
+                                val time = java.time.Instant.ofEpochMilli(candle.epochMillis).atZone(DateTimeUtils.istZone).toLocalTime()
+                                (time.isAfter(startTime) || time == startTime) && time.isBefore(endTime)
+                            }
+
+                            if (rangeCandles.isNotEmpty()) {
+                                val rangeHigh = rangeCandles.maxOf { it.high }
+                                val rangeLow = rangeCandles.minOf { it.low }
+                                val prevClose = targetDayClosed.getOrNull(targetDayClosed.size - 2)?.close ?: 0.0
+                                val currClose = latest.close
+
+                                val brokeHigh = (settings.breakoutType == "HIGH" || settings.breakoutType == "BOTH") && 
+                                               (prevClose <= rangeHigh && currClose > rangeHigh)
+                                val brokeLow = (settings.breakoutType == "LOW" || settings.breakoutType == "BOTH") && 
+                                              (prevClose >= rangeLow && currClose < rangeLow)
+
+                                if (brokeHigh || brokeLow) {
+                                    matches += makeResult(
+                                        symbol = stock.symbol,
+                                        ltp = ltp,
+                                        pattern = PatternType.RANGE_BREAKOUT,
+                                        timeframe = settings.timeframe,
+                                        candleTime = latest.epochMillis
+                                    )
+                                }
+                            }
+                        }
                     }
 
-                    if (prevDayCandle != null) {
-                        val prevClose = prevDayCandle.close
-                        val todayOpen = todayCandle.open
+                    // Volume Spike Logic
+                    if (settings.volumeSpikeEnabled && targetDayClosed.size >= settings.volumeSpikePeriod + 1) {
+                        val volumes = targetDayClosed.map { it.volume?.toDouble() ?: 0.0 }
+                        val avgVolumes = IndicatorUtils.calculateSMA(volumes.dropLast(1), settings.volumeSpikePeriod)
+                        val avgVol = avgVolumes.lastOrNull()
+                        val currVol = volumes.last()
+
+                        if (avgVol != null && avgVol > 0 && currVol >= avgVol * settings.volumeSpikeMultiplier) {
+                            matches += makeResult(
+                                symbol = stock.symbol,
+                                ltp = ltp,
+                                pattern = PatternType.VOLUME_SPIKE,
+                                timeframe = settings.timeframe,
+                                candleTime = latest.epochMillis,
+                                volume = latest.volume,
+                                avgVolume = avgVol
+                            )
+                        }
+                    }
+
+                    if (settings.redCandleEnabled && latest.close < latest.open) {
+                        matches += makeResult(
+                            symbol = stock.symbol,
+                            ltp = ltp,
+                            pattern = PatternType.RED_CANDLE,
+                            timeframe = settings.timeframe,
+                            candleTime = latest.epochMillis,
+                            open = latest.open,
+                            close = latest.close
+                        )
+                    }
+                }
+
+                // Gap Detection Logic (Can run even if 'latest' closed candle is null, using 'allCandles')
+                if (settings.gapEnabled && allCandles.size >= 2) {
+                    val targetDayStart = targetDate.atStartOfDay(DateTimeUtils.istZone).toInstant().toEpochMilli()
+                    val targetDayEnd = targetDate.plusDays(1).atStartOfDay(DateTimeUtils.istZone).toInstant().toEpochMilli()
+                    
+                    val dayOpeningCandle = allCandles.firstOrNull { it.epochMillis >= targetDayStart && it.epochMillis < targetDayEnd }
+                    val previousDayClosingCandle = allCandles.filter { it.epochMillis < targetDayStart }.lastOrNull()
+
+                    if (dayOpeningCandle != null && previousDayClosingCandle != null) {
+                        val prevClose = previousDayClosingCandle.close
+                        val todayOpen = dayOpeningCandle.open
                         val gapPct = ((todayOpen - prevClose) / prevClose) * 100.0
                         
                         val meetsThreshold = Math.abs(gapPct) >= settings.gapPercentage
@@ -304,49 +328,17 @@ class ScanRepository @Inject constructor(
                         if (meetsThreshold && correctDirection) {
                             matches += makeResult(
                                 symbol = stock.symbol,
-                                ltp = ltp,
+                                ltp = if (isToday) marketRepository.getLastTradedPrice(stock.instrumentKey) else dayOpeningCandle.close,
                                 pattern = PatternType.GAP_DETECTION,
                                 timeframe = settings.timeframe,
-                                candleTime = latest.epochMillis
+                                candleTime = dayOpeningCandle.epochMillis
                             )
                         }
                     }
                 }
-
-                // Volume Spike Logic
-                if (settings.volumeSpikeEnabled && filteredCandles.size >= settings.volumeSpikePeriod + 1) {
-                    val volumes = filteredCandles.map { it.volume?.toDouble() ?: 0.0 }
-                    val avgVolumes = IndicatorUtils.calculateSMA(volumes.dropLast(1), settings.volumeSpikePeriod)
-                    val avgVol = avgVolumes.lastOrNull()
-                    val currVol = volumes.last()
-
-                    if (avgVol != null && avgVol > 0 && currVol >= avgVol * settings.volumeSpikeMultiplier) {
-                        matches += makeResult(
-                            symbol = stock.symbol,
-                            ltp = ltp,
-                            pattern = PatternType.VOLUME_SPIKE,
-                            timeframe = settings.timeframe,
-                            candleTime = latest.epochMillis,
-                            volume = latest.volume,
-                            avgVolume = avgVol
-                        )
-                    }
-                }
-
-                if (settings.redCandleEnabled && latest.close < latest.open) {
-                    matches += makeResult(
-                        symbol = stock.symbol,
-                        ltp = ltp,
-                        pattern = PatternType.RED_CANDLE,
-                        timeframe = settings.timeframe,
-                        candleTime = latest.epochMillis,
-                        open = latest.open,
-                        close = latest.close
-                    )
-                }
+                
             } catch (e: Exception) {
                 failedCount++
-                // Skip failed stock but continue scan
             }
         }
         persistResults(matches)
@@ -367,7 +359,7 @@ class ScanRepository @Inject constructor(
         resultDao.clearAll()
 
         val watchlist = when {
-            listOf("NIFTY_50", "NIFTY_100", "NIFTY_200", "NIFTY_500", "FO_STOCKS").contains(universeType) -> {
+            listOf("NIFTY_50", "NIFTY_100", "NIFTY_200", "NIFTY_500", "NIFTY_1000", "FO_STOCKS", "ALL").contains(universeType) -> {
                 watchlistDao.getBySourceType(universeType)
             }
             universeType == "CUSTOM" -> {
@@ -388,8 +380,6 @@ class ScanRepository @Inject constructor(
             kotlinx.coroutines.yield()
 
             try {
-                // Fetch daily candles with a buffer to handle holidays
-                // Yahoo Finance range for custom periods
                 val startSecs = startDate.minusDays(15).atStartOfDay(DateTimeUtils.istZone).toEpochSecond()
                 val endSecs = endDate.plusDays(1).atStartOfDay(DateTimeUtils.istZone).toEpochSecond()
                 
@@ -402,7 +392,6 @@ class ScanRepository @Inject constructor(
                     continue
                 }
 
-                // Map to domain candles
                 var candles = timestamps.indices.mapNotNull { i ->
                     val c = quote.close?.get(i) ?: return@mapNotNull null
                     com.stockscanner.model.Candle(
@@ -415,7 +404,6 @@ class ScanRepository @Inject constructor(
                     )
                 }.sortedBy { it.epochMillis }
 
-                // Filter out live daily candle if market is open
                 if (com.stockscanner.utils.DateTimeUtils.isMarketOpen() && candles.isNotEmpty()) {
                     val last = candles.last()
                     val lastDate = java.time.Instant.ofEpochMilli(last.epochMillis).atZone(com.stockscanner.utils.DateTimeUtils.istZone).toLocalDate()
@@ -429,8 +417,6 @@ class ScanRepository @Inject constructor(
                     continue
                 }
 
-                // Find candle for start and end dates (inclusive of the day)
-                // Using end-of-day target (23:00 IST) to ensure we capture the candle timestamped at that date
                 val startTargetMillis = startDate.atStartOfDay(com.stockscanner.utils.DateTimeUtils.istZone).plusHours(23).toInstant().toEpochMilli()
                 val endTargetMillis = endDate.atStartOfDay(com.stockscanner.utils.DateTimeUtils.istZone).plusHours(23).toInstant().toEpochMilli()
 
@@ -441,10 +427,6 @@ class ScanRepository @Inject constructor(
                     failedCount++
                     continue
                 }
-
-                // Logic: "take the starting date closing data form closing to end date clsoing data will cal"
-                // For Same Date: (Selected Day Close - Previous Day Close) / Previous Day Close
-                // For Different Dates: (End Date Close - Start Date Close) / Start Date Close
                 
                 var finalStartCandle = startCandle
                 if (startDate == endDate || startCandle.epochMillis == endCandle.epochMillis) {
@@ -478,11 +460,9 @@ class ScanRepository @Inject constructor(
                         }
                     }
                 } else {
-                    // If movement filter is OFF, it's a "match" by default (we only care about volume)
                     movementMatch = true
                 }
 
-                // Apply Volume Filter
                 var volumeMatch = true
                 if (volumeThreshold != null) {
                     val endVolume = endCandle.volume ?: 0L
@@ -502,7 +482,7 @@ class ScanRepository @Inject constructor(
                         detectionTimeMillis = System.currentTimeMillis(),
                         candleTimeMillis = endCandle.epochMillis,
                         companyName = stock.companyName,
-                        isin = "", // ISIN not readily available in WatchlistStockEntity
+                        isin = "",
                         startDate = java.time.Instant.ofEpochMilli(finalStartCandle.epochMillis).atZone(com.stockscanner.utils.DateTimeUtils.istZone).toLocalDate().toString(),
                         endDate = java.time.Instant.ofEpochMilli(endCandle.epochMillis).atZone(com.stockscanner.utils.DateTimeUtils.istZone).toLocalDate().toString(),
                         startClose = startPriceValue,
@@ -533,6 +513,20 @@ class ScanRepository @Inject constructor(
     suspend fun countTodayByPattern(patternType: PatternType): Int {
         val startMillis = DateTimeUtils.todayIst().atStartOfDay(DateTimeUtils.istZone).toInstant().toEpochMilli()
         return resultDao.countPatternSince(patternType.name, startMillis)
+    }
+
+    private fun checkIfLive(candle: com.stockscanner.model.Candle, timeframe: Timeframe): Boolean {
+        if (timeframe == Timeframe.ONE_DAY) return DateTimeUtils.isMarketOpen()
+        
+        val timeframeMillis = when(timeframe) {
+            Timeframe.FOUR_MINUTE -> 4 * 60 * 1000L
+            Timeframe.FIVE_MINUTE -> 5 * 60 * 1000L
+            Timeframe.FIFTEEN_MINUTE -> 15 * 60 * 1000L
+            Timeframe.THIRTY_MINUTE -> 30 * 60 * 1000L
+            Timeframe.ONE_HOUR -> 60 * 60 * 1000L
+            else -> 0L
+        }
+        return (System.currentTimeMillis() - candle.epochMillis) < (timeframeMillis + 60000L)
     }
 
     private suspend fun persistResults(results: List<ScanResult>) {

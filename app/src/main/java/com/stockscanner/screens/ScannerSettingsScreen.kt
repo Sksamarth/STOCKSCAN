@@ -79,7 +79,7 @@ fun ScannerSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // Pattern Selection Group
+            // 1. Pattern Selection Group
             SettingsGroup(title = "Detection Patterns", icon = Icons.Default.Analytics) {
                 SettingSwitch("Hammer", settings.hammerEnabled) { viewModel.setPatternEnabled(hammer = it) }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
@@ -94,7 +94,7 @@ fun ScannerSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 SettingSwitch("Red Candle", settings.redCandleEnabled) { viewModel.setPatternEnabled(red = it) }
             }
 
-            // Custom EMA Crossover Group
+            // 2. Custom EMA Crossover Group
             SettingsGroup(title = "Custom EMA Crossover", icon = Icons.Default.Analytics) {
                 SettingSwitch("Enable EMA Crossover", settings.emaCrossoverEnabled) { 
                     viewModel.setPatternEnabled(emaCross = it) 
@@ -145,7 +145,7 @@ fun ScannerSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 }
             }
 
-            // MACD Crossover Group
+            // 3. MACD Crossover Group
             SettingsGroup(title = "MACD Crossover", icon = Icons.Default.Analytics) {
                 SettingSwitch("Enable MACD Crossover", settings.macdCrossoverEnabled) { 
                     viewModel.setPatternEnabled(macdCross = it) 
@@ -213,7 +213,7 @@ fun ScannerSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 }
             }
 
-            // Range Breakout Group
+            // 4. Range Breakout Group
             SettingsGroup(title = "Range Breakout", icon = Icons.Default.Analytics) {
                 SettingSwitch("Enable Range Breakout", settings.breakoutEnabled) { 
                     viewModel.setPatternEnabled(breakout = it) 
@@ -267,52 +267,7 @@ fun ScannerSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 }
             }
 
-            // Volume Spikers Group
-            SettingsGroup(title = "Volume Spikers", icon = Icons.Default.Analytics) {
-                SettingSwitch("Enable Volume Spike", settings.volumeSpikeEnabled) { 
-                    viewModel.setPatternEnabled(volSpike = it) 
-                }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                var multiplierInput by remember(settings.volumeSpikeMultiplier) { 
-                    mutableStateOf(settings.volumeSpikeMultiplier.toString()) 
-                }
-                var periodInput by remember(settings.volumeSpikePeriod) { 
-                    mutableStateOf(settings.volumeSpikePeriod.toString()) 
-                }
-                
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    OutlinedTextField(
-                        value = multiplierInput,
-                        onValueChange = { 
-                            multiplierInput = it
-                            it.toDoubleOrNull()?.let { v -> 
-                                viewModel.setVolumeSpikeSettings(v, periodInput.toIntOrNull() ?: settings.volumeSpikePeriod) 
-                            }
-                        },
-                        label = { Text("Multiplier (e.g. 2.0)") },
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    OutlinedTextField(
-                        value = periodInput,
-                        onValueChange = { 
-                            periodInput = it
-                            it.toIntOrNull()?.let { v -> 
-                                viewModel.setVolumeSpikeSettings(multiplierInput.toDoubleOrNull() ?: settings.volumeSpikeMultiplier, v) 
-                            }
-                        },
-                        label = { Text("Period (Avg)") },
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                }
-            }
-
-            // Gap Detection Group
+            // 5. Gap Detection Group
             SettingsGroup(title = "Gap Detection", icon = Icons.Default.Analytics) {
                 SettingSwitch("Enable Gap Detection", settings.gapEnabled) { 
                     viewModel.setPatternEnabled(gap = it) 
@@ -352,7 +307,7 @@ fun ScannerSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 }
             }
 
-            // Volume Spikers Group
+            // 6. Volume Spikers Group
             SettingsGroup(title = "Volume Spikers", icon = Icons.Default.Analytics) {
                 SettingSwitch("Enable Volume Spike", settings.volumeSpikeEnabled) { 
                     viewModel.setPatternEnabled(volSpike = it) 
@@ -397,7 +352,7 @@ fun ScannerSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 }
             }
 
-            // Scanner Configuration Group
+            // 7. Scanner Configuration Group
             SettingsGroup(title = "Scanner Config", icon = Icons.Default.Timer) {
                 Text(
                     "Timeframe",
@@ -481,52 +436,7 @@ fun ScannerSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 }
             }
 
-            // Volume Spikers Group
-            SettingsGroup(title = "Volume Spikers", icon = Icons.Default.Analytics) {
-                SettingSwitch("Enable Volume Spike", settings.volumeSpikeEnabled) { 
-                    viewModel.setPatternEnabled(volSpike = it) 
-                }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                var multiplierInput by remember(settings.volumeSpikeMultiplier) { 
-                    mutableStateOf(settings.volumeSpikeMultiplier.toString()) 
-                }
-                var periodInput by remember(settings.volumeSpikePeriod) { 
-                    mutableStateOf(settings.volumeSpikePeriod.toString()) 
-                }
-                
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    OutlinedTextField(
-                        value = multiplierInput,
-                        onValueChange = { 
-                            multiplierInput = it
-                            it.toDoubleOrNull()?.let { v -> 
-                                viewModel.setVolumeSpikeSettings(v, periodInput.toIntOrNull() ?: settings.volumeSpikePeriod) 
-                            }
-                        },
-                        label = { Text("Multiplier (e.g. 2.0)") },
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    OutlinedTextField(
-                        value = periodInput,
-                        onValueChange = { 
-                            periodInput = it
-                            it.toIntOrNull()?.let { v -> 
-                                viewModel.setVolumeSpikeSettings(multiplierInput.toDoubleOrNull() ?: settings.volumeSpikeMultiplier, v) 
-                            }
-                        },
-                        label = { Text("Period (Avg)") },
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                }
-            }
-
-            // Notifications Group
+            // 8. Notifications Group
             SettingsGroup(title = "Alerts & Notifications", icon = Icons.Default.Notifications) {
                 SettingSwitch("Enable Notifications", settings.notificationsEnabled) {
                     viewModel.setNotifications(it, settings.soundEnabled, settings.vibrationEnabled)

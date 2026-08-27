@@ -91,35 +91,9 @@ class MarketRepository @Inject constructor(
                 sorted = aggregated
             }
 
-            // If scanning Today, strictly pick the last CLOSED candle
-            if (isToday) {
-                val last = sorted.last()
-                
-                val isLastCandleLive = if (timeframe == Timeframe.ONE_DAY) {
-                    // For Day Candle: It is "Live" if the market is currently open
-                    DateTimeUtils.isMarketOpen()
-                } else {
-                    // For Intraday: It is "Live" if current time is within the candle duration + buffer
-                    val timeframeMillis = when(timeframe) {
-                        Timeframe.FOUR_MINUTE -> 4 * 60 * 1000L
-                        Timeframe.FIVE_MINUTE -> 5 * 60 * 1000L
-                        Timeframe.FIFTEEN_MINUTE -> 15 * 60 * 1000L
-                        Timeframe.THIRTY_MINUTE -> 30 * 60 * 1000L
-                        Timeframe.ONE_HOUR -> 60 * 60 * 1000L
-                        else -> 0L
-                    }
-                    (System.currentTimeMillis() - last.epochMillis) < (timeframeMillis + 60000L) // 1 min buffer
-                }
-                
-                if (isLastCandleLive && sorted.size >= 2) {
-                    sorted.dropLast(1)
-                } else {
-                    sorted
-                }
-            } else {
-                // For past dates, all candles are closed
-                sorted
-            }
+            // Return all candles including the potentially live one.
+            // Caller will decide whether to use the last candle based on pattern requirements.
+            sorted
         } catch (e: Exception) {
             android.util.Log.e("Scanner", "YF Error for $instrumentKey: ${e.message}")
             emptyList()
