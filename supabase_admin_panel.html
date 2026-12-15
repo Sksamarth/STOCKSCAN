@@ -516,7 +516,16 @@
                 if (!usersList) {
                     appendLog('login-log', 'Falling back to Supabase JS Client SDK...');
                     supabaseClient = window.supabase.createClient(url, activeKey, {
-                        auth: { persistSession: false, autoRefreshToken: false }
+                        auth: {
+                            persistSession: false,
+                            autoRefreshToken: false,
+                            detectSessionInUrl: false
+                        },
+                        global: {
+                            headers: {
+                                'Authorization': `Bearer ${activeKey}`
+                            }
+                        }
                     });
 
                     const res = await supabaseClient.auth.admin.listUsers();
