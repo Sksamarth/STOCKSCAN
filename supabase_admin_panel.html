@@ -188,7 +188,7 @@
                     <div class="text-center mb-4">
                         <i class="fa-solid fa-user-shield text-success display-4 mb-3"></i>
                         <h3>RScan Admin Access</h3>
-                        <p class="text-secondary small">Connect using your Supabase <b>Secret Key</b> (<code>sb_secret_...</code>) or <b>service_role</b> key.</p>
+                        <p class="text-secondary small">Connect using your Supabase <b>Secret Key</b> (<code>sb_secret_...</code>).</p>
                     </div>
 
                     <div class="mb-3">
@@ -197,9 +197,9 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="input-key" class="form-label text-secondary fw-semibold">Secret Key / Service Role Key (<span class="text-danger">*Secret</span>)</label>
+                        <label for="input-key" class="form-label text-secondary fw-semibold">Secret Key (<span class="text-danger">*Secret</span>)</label>
                         <div class="input-group">
-                            <input type="password" id="input-key" class="form-control" placeholder="Paste your sb_secret_... key or service_role key...">
+                            <input type="password" id="input-key" class="form-control" placeholder="Paste your sb_secret_... key here...">
                             <button class="btn btn-outline-secondary" type="button" onclick="toggleKeyVisibility()">
                                 <i id="eye-icon" class="fa-solid fa-eye"></i>
                             </button>
@@ -208,15 +208,10 @@
 
                     <!-- Instructions Box -->
                     <div class="key-guide-box mb-4">
-                        <div class="fw-bold text-info mb-1"><i class="fa-solid fa-key me-1 text-warning"></i> Recommended Key to Use:</div>
+                        <div class="fw-bold text-info mb-1"><i class="fa-solid fa-check-circle me-1 text-success"></i> Exact Key to Copy:</div>
                         <div class="text-secondary small mb-1">
-                            Paste the <b>Secret key</b> from your Supabase Dashboard:
+                            Click the <b>Eye icon (👁️)</b> next to <code>sb_secret_...</code> on your Supabase screen under <b>Secret keys</b>, then click <b>Copy</b>!
                         </div>
-                        <ul class="mb-0 ps-3 text-secondary small">
-                            <li>Go to <b>Project Settings (⚙️)</b> &gt; <b>API Keys</b>.</li>
-                            <li>Copy the <b>Secret key</b> starting with <code class="text-success">sb_secret_...</code> (shown under <i>Secret keys</i>).</li>
-                            <li>Legacy <code>service_role</code> JWT keys starting with <code>eyJ...</code> are also fully supported.</li>
-                        </ul>
                     </div>
 
                     <div class="form-check mb-4">
@@ -387,36 +382,6 @@
         let activeUrl = "";
         let allUsers = [];
 
-        function base64UrlEncode(source) {
-            let encoded = CryptoJS.enc.Base64.stringify(source);
-            encoded = encoded.replace(/=+$/, '');
-            encoded = encoded.replace(/\+/g, '-');
-            encoded = encoded.replace(/\//g, '_');
-            return encoded;
-        }
-
-        function createServiceRoleJWT(jwtSecret) {
-            const header = { alg: "HS256", typ: "JWT" };
-            const payload = {
-                role: "service_role",
-                iss: "supabase",
-                iat: Math.floor(Date.now() / 1000),
-                exp: Math.floor(Date.now() / 1000) + (10 * 365 * 24 * 60 * 60)
-            };
-
-            const stringifiedHeader = CryptoJS.enc.Utf8.parse(JSON.stringify(header));
-            const encodedHeader = base64UrlEncode(stringifiedHeader);
-
-            const stringifiedPayload = CryptoJS.enc.Utf8.parse(JSON.stringify(payload));
-            const encodedPayload = base64UrlEncode(stringifiedPayload);
-
-            const token = encodedHeader + "." + encodedPayload;
-            const signature = CryptoJS.HmacSHA256(token, jwtSecret);
-            const encodedSignature = base64UrlEncode(signature);
-
-            return token + "." + encodedSignature;
-        }
-
         function appendLog(elementId, message, isError = false) {
             const logBox = document.getElementById(elementId);
             if (!logBox) return;
@@ -485,27 +450,14 @@
             const remember = document.getElementById('check-remember').checked;
 
             if (!url || !rawKey) {
-                alert("Please paste your key or secret.");
+                alert("Please paste your secret key.");
                 return;
             }
 
             activeUrl = url;
+            activeKey = rawKey;
 
-            if (rawKey.startsWith('sb_publishable_') || rawKey.includes('role":"anon"')) {
-                appendLog('login-log', 'ERROR: You entered a Publishable / Anon key! Please enter your Secret Key (sb_secret_...) or service_role key.', true);
-                return;
-            }
-
-            // Key Format Determination
-            if (rawKey.startsWith('sb_secret_') || rawKey.startsWith('eyJ')) {
-                activeKey = rawKey;
-                appendLog('login-log', `Detected valid Admin Key format (${rawKey.substring(0, 10)}...).`);
-            } else {
-                appendLog('login-log', 'Detected raw secret! Constructing signed service_role JWT token...');
-                activeKey = createServiceRoleJWT(rawKey);
-            }
-
-            appendLog('login-log', 'Connecting to Supabase Auth Service via REST API...');
+            appendLog('login-log', 'Connecting to Supabase Auth Service...');
 
             try {
                 const data = await fetchAdminREST('users', 'GET');
@@ -532,7 +484,7 @@
             } catch (e) {
                 appendLog('login-log', `Connection Failed: ${e.message}`, true);
                 if (e.message.includes('401') || e.message.includes('403') || e.message.toLowerCase().includes('jwt') || e.message.toLowerCase().includes('api key')) {
-                    appendLog('login-log', 'REASON: Invalid key. Please copy the Secret key (sb_secret_...) from Supabase Settings -> API Keys.', true);
+                    appendLog('login-log', 'REASON: Invalid key. Please copy the Secret key (sb_secret_...) from your screen.', true);
                 }
             }
         }
