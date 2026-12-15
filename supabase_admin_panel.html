@@ -186,7 +186,7 @@
                     <div class="text-center mb-4">
                         <i class="fa-solid fa-user-shield text-success display-4 mb-3"></i>
                         <h3>RScan Admin Access</h3>
-                        <p class="text-secondary small">Connect using your Supabase <b>service_role</b> secret key.</p>
+                        <p class="text-secondary small">Connect using your Supabase <b>Secret Key</b> or <b>JWT Key</b>.</p>
                     </div>
 
                     <div class="mb-3">
@@ -195,9 +195,9 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="input-key" class="form-label text-secondary fw-semibold">Service Role Key (<span class="text-danger">JWT Secret starting with eyJ...</span>)</label>
+                        <label for="input-key" class="form-label text-secondary fw-semibold">Secret Key / Service Role Key (<span class="text-danger">*Secret</span>)</label>
                         <div class="input-group">
-                            <input type="password" id="input-key" class="form-control" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
+                            <input type="password" id="input-key" class="form-control" placeholder="Paste sb_secret_... OR eyJhbGciOiJIUzI1Ni...">
                             <button class="btn btn-outline-secondary" type="button" onclick="toggleKeyVisibility()">
                                 <i id="eye-icon" class="fa-solid fa-eye"></i>
                             </button>
@@ -206,12 +206,11 @@
 
                     <!-- Instructions Box -->
                     <div class="key-guide-box mb-4">
-                        <div class="fw-bold text-info mb-1"><i class="fa-solid fa-compass me-1"></i> How to get the correct service_role key:</div>
+                        <div class="fw-bold text-info mb-1"><i class="fa-solid fa-compass me-1"></i> Where to find your Secret Key in Supabase:</div>
                         <ol class="mb-0 ps-3 text-secondary">
-                            <li>In Supabase Dashboard left menu, click <b>Data API</b> (under <i>INTEGRATIONS</i>) or <b>API</b> under Settings.</li>
-                            <li>Look for <b>Project API keys</b> section.</li>
-                            <li>Find <b><code class="text-warning">service_role</code> secret</b> (starts with <code class="text-success">eyJhbGci...</code>).</li>
-                            <li>Click <b>Reveal</b> and copy that key. (Do <i>not</i> use <code>sb_secret_...</code> or <code>anon</code> keys).</li>
+                            <li>At the bottom-left of your Supabase Dashboard, click the <b>Gear Icon ⚙️ (Settings)</b>.</li>
+                            <li>Under <b>CONFIGURATION</b> on the left, click <b>API Keys</b> (for <code>sb_secret_...</code>) OR <b>JWT Keys</b> (for <code>service_role eyJ...</code>).</li>
+                            <li>Click the <b>Eye Icon (👁️)</b> to reveal, then click <b>Copy</b>.</li>
                         </ol>
                     </div>
 
@@ -426,7 +425,7 @@
             const remember = document.getElementById('check-remember').checked;
 
             if (!url || !rawKey) {
-                alert("Please provide both Supabase URL and Service Role Key.");
+                alert("Please provide both Supabase URL and Secret Key.");
                 return;
             }
 
@@ -435,22 +434,9 @@
 
             appendLog('login-log', 'Connecting to Supabase Auth Admin Service...');
 
-            // 1. Check if user pasted new sb_secret_ or sb_publishable_ format or anon key
-            if (rawKey.startsWith('sb_secret_')) {
-                appendLog('login-log', 'ERROR: You copied the new "sb_secret_..." API key.', true);
-                appendLog('login-log', 'Supabase Auth Admin requires the "service_role" JWT key starting with "eyJhbGci...".', true);
-                appendLog('login-log', 'FIX: Go to Supabase Left Sidebar -> Data API (under INTEGRATIONS) -> Project API Keys -> service_role secret.', true);
-                return;
-            }
-
             if (rawKey.startsWith('sb_publishable_') || rawKey.includes('role":"anon"')) {
-                appendLog('login-log', 'ERROR: You pasted a Publishable / Anon key! Admin operations require the service_role key.', true);
-                appendLog('login-log', 'FIX: Go to Supabase Left Sidebar -> Data API (under INTEGRATIONS) -> Project API Keys -> service_role secret.', true);
+                appendLog('login-log', 'ERROR: You entered a Publishable / Anon key! Please enter your Secret Key or service_role key.', true);
                 return;
-            }
-
-            if (!rawKey.startsWith('eyJ')) {
-                appendLog('login-log', 'WARNING: The key you entered does not start with "eyJ...". Make sure it is the service_role JWT key.', true);
             }
 
             try {
@@ -458,25 +444,12 @@
                     throw new Error("Supabase JS SDK failed to load. Check your internet connection.");
                 }
 
-                // Initialize SDK
-                supabaseClient = window.supabase.createClient(url, rawKey, {
-                    auth: { persistSession: false, autoRefreshToken: false }
-                });
-
                 let usersList = null;
                 let fetchError = null;
 
-                const res = await supabaseClient.auth.admin.listUsers();
-                if (!res.error && res.data) {
-                    usersList = res.data.users;
-                } else {
-                    fetchError = res.error;
-                }
-
-                // Fallback REST endpoint
-                if (fetchError || !usersList) {
-                    appendLog('login-log', `SDK Call failed (${fetchError ? fetchError.message : 'No data'}), trying direct REST endpoint...`);
-
+                // 1. Try Direct REST Admin Endpoint (supports both sb_secret_... and eyJ... keys)
+                appendLog('login-log', 'Attempting direct REST authentication...');
+                try {
                     const restRes = await fetch(`${url}/auth/v1/admin/users`, {
                         method: 'GET',
                         headers: {
@@ -489,18 +462,33 @@
                     if (restRes.ok) {
                         const json = await restRes.json();
                         usersList = json.users || json;
-                        fetchError = null;
                     } else {
                         const errJson = await restRes.json().catch(() => ({ message: restRes.statusText }));
                         fetchError = { message: errJson.message || `HTTP ${restRes.status}` };
                     }
+                } catch (restErr) {
+                    appendLog('login-log', `Direct REST error: ${restErr.message}`);
                 }
 
-                if (fetchError || !usersList) {
-                    appendLog('login-log', `Connection Failed: ${fetchError ? fetchError.message : 'Unknown error'}`, true);
-                    if (fetchError && (fetchError.message.includes('401') || fetchError.message.includes('403') || fetchError.message.toLowerCase().includes('jwt'))) {
-                        appendLog('login-log', 'REASON: Invalid JWT key. Ensure you copied the service_role secret starting with "eyJhbGci...".', true);
+                // 2. Fallback to Supabase JS SDK if REST didn't return list
+                if (!usersList) {
+                    appendLog('login-log', 'Falling back to Supabase JS Client SDK...');
+                    supabaseClient = window.supabase.createClient(url, rawKey, {
+                        auth: { persistSession: false, autoRefreshToken: false }
+                    });
+
+                    const res = await supabaseClient.auth.admin.listUsers();
+                    if (!res.error && res.data) {
+                        usersList = res.data.users;
+                        fetchError = null;
+                    } else {
+                        fetchError = res.error;
                     }
+                }
+
+                if (!usersList) {
+                    appendLog('login-log', `Connection Failed: ${fetchError ? fetchError.message : 'Unknown error'}`, true);
+                    appendLog('login-log', 'CHECK: Make sure your key is either sb_secret_... or service_role eyJhbGci...', true);
                     return;
                 }
 
@@ -508,7 +496,7 @@
                     sessionStorage.setItem('rscan_admin_key', rawKey);
                 }
 
-                appendLog('login-log', `SUCCESS! Connected and loaded ${usersList.length} users.`);
+                appendLog('login-log', `SUCCESS! Connected and retrieved ${usersList.length} users.`);
 
                 // Switch UI to Dashboard
                 document.getElementById('section-login').style.display = 'none';
@@ -538,13 +526,7 @@
             let usersList = null;
             let fetchError = null;
 
-            if (supabaseClient) {
-                const res = await supabaseClient.auth.admin.listUsers();
-                if (!res.error && res.data) usersList = res.data.users;
-                else fetchError = res.error;
-            }
-
-            if (!usersList && activeUrl && activeKey) {
+            try {
                 const restRes = await fetch(`${activeUrl}/auth/v1/admin/users`, {
                     method: 'GET',
                     headers: {
@@ -557,11 +539,18 @@
                 if (restRes.ok) {
                     const json = await restRes.json();
                     usersList = json.users || json;
-                    fetchError = null;
                 } else {
                     const errJson = await restRes.json().catch(() => ({ message: restRes.statusText }));
                     fetchError = { message: errJson.message || `HTTP ${restRes.status}` };
                 }
+            } catch (e) {
+                fetchError = e;
+            }
+
+            if (!usersList && supabaseClient) {
+                const res = await supabaseClient.auth.admin.listUsers();
+                if (!res.error && res.data) usersList = res.data.users;
+                else fetchError = res.error;
             }
 
             if (fetchError || !usersList) {
@@ -674,26 +663,21 @@
 
             appendLog('dashboard-log', `Processing ${actionName} for User ID: ${userId}...`);
             const banDuration = currentlyBanned ? 'none' : '876000h';
-
             let reqError = null;
 
-            if (supabaseClient) {
-                const { error } = await supabaseClient.auth.admin.updateUserById(userId, { ban_duration: banDuration });
-                reqError = error;
-            } else {
-                const restRes = await fetch(`${activeUrl}/auth/v1/admin/users/${userId}`, {
-                    method: 'PUT',
-                    headers: {
-                        'apikey': activeKey,
-                        'Authorization': `Bearer ${activeKey}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ ban_duration: banDuration })
-                });
-                if (!restRes.ok) {
-                    const json = await restRes.json().catch(() => ({}));
-                    reqError = { message: json.message || `HTTP ${restRes.status}` };
-                }
+            const restRes = await fetch(`${activeUrl}/auth/v1/admin/users/${userId}`, {
+                method: 'PUT',
+                headers: {
+                    'apikey': activeKey,
+                    'Authorization': `Bearer ${activeKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ ban_duration: banDuration })
+            });
+
+            if (!restRes.ok) {
+                const json = await restRes.json().catch(() => ({}));
+                reqError = { message: json.message || `HTTP ${restRes.status}` };
             }
 
             if (reqError) {
@@ -714,22 +698,18 @@
             appendLog('dashboard-log', `Deleting User ID ${userId} (${email})...`);
             let reqError = null;
 
-            if (supabaseClient) {
-                const { error } = await supabaseClient.auth.admin.deleteUser(userId);
-                reqError = error;
-            } else {
-                const restRes = await fetch(`${activeUrl}/auth/v1/admin/users/${userId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'apikey': activeKey,
-                        'Authorization': `Bearer ${activeKey}`,
-                        'Content-Type': 'application/json'
-                    }
-                });
-                if (!restRes.ok) {
-                    const json = await restRes.json().catch(() => ({}));
-                    reqError = { message: json.message || `HTTP ${restRes.status}` };
+            const restRes = await fetch(`${activeUrl}/auth/v1/admin/users/${userId}`, {
+                method: 'DELETE',
+                headers: {
+                    'apikey': activeKey,
+                    'Authorization': `Bearer ${activeKey}`,
+                    'Content-Type': 'application/json'
                 }
+            });
+
+            if (!restRes.ok) {
+                const json = await restRes.json().catch(() => ({}));
+                reqError = { message: json.message || `HTTP ${restRes.status}` };
             }
 
             if (reqError) {
@@ -760,37 +740,28 @@
             appendLog('dashboard-log', `Creating pre-confirmed user "${email}"...`);
             let reqError = null;
 
-            if (supabaseClient) {
-                const { error } = await supabaseClient.auth.admin.createUser({
+            const restRes = await fetch(`${activeUrl}/auth/v1/admin/users`, {
+                method: 'POST',
+                headers: {
+                    'apikey': activeKey,
+                    'Authorization': `Bearer ${activeKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
                     email: email,
                     password: password,
                     user_metadata: { user_name: name || 'Trader' },
                     email_confirm: true
-                });
-                reqError = error;
-            } else {
-                const restRes = await fetch(`${activeUrl}/auth/v1/admin/users`, {
-                    method: 'POST',
-                    headers: {
-                        'apikey': activeKey,
-                        'Authorization': `Bearer ${activeKey}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        email: email,
-                        password: password,
-                        user_metadata: { user_name: name || 'Trader' },
-                        email_confirm: true
-                    })
-                });
-                if (!restRes.ok) {
-                    const json = await restRes.json().catch(() => ({}));
-                    reqError = { message: json.message || `HTTP ${restRes.status}` };
-                }
+                })
+            });
+
+            if (!restRes.ok) {
+                const json = await restRes.json().catch(() => ({}));
+                reqError = { message: json.message || `HTTP ${restRes.status}` };
             }
 
             if (reqError) {
-                appendLog('dashboard-log', `Failed to create user: ${error.message}`, true);
+                appendLog('dashboard-log', `Failed to create user: ${reqError.message}`, true);
                 alert(`Error creating user: ${reqError.message}`);
                 return;
             }
