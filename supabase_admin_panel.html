@@ -10,8 +10,6 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
     <!-- Supabase JS SDK v2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- CryptoJS for HMAC-SHA256 JWT Generation -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
 
     <style>
         :root {
@@ -188,7 +186,7 @@
                     <div class="text-center mb-4">
                         <i class="fa-solid fa-user-shield text-success display-4 mb-3"></i>
                         <h3>RScan Admin Access</h3>
-                        <p class="text-secondary small">Connect using your Supabase <b>Secret Key</b> (<code>sb_secret_...</code>).</p>
+                        <p class="text-secondary small">Connect using your <code>SUPABASE_SECRET_KEY</code> (<code>sb_secret_...</code>).</p>
                     </div>
 
                     <div class="mb-3">
@@ -197,9 +195,9 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="input-key" class="form-label text-secondary fw-semibold">Secret Key (<span class="text-danger">*Secret</span>)</label>
+                        <label for="input-key" class="form-label text-secondary fw-semibold">Secret Key (<span class="text-danger">SUPABASE_SECRET_KEY</span>)</label>
                         <div class="input-group">
-                            <input type="password" id="input-key" class="form-control" placeholder="Paste your sb_secret_... key here...">
+                            <input type="password" id="input-key" class="form-control" placeholder="Paste sb_secret_... key from your screen...">
                             <button class="btn btn-outline-secondary" type="button" onclick="toggleKeyVisibility()">
                                 <i id="eye-icon" class="fa-solid fa-eye"></i>
                             </button>
@@ -208,9 +206,9 @@
 
                     <!-- Instructions Box -->
                     <div class="key-guide-box mb-4">
-                        <div class="fw-bold text-info mb-1"><i class="fa-solid fa-check-circle me-1 text-success"></i> Exact Key to Copy:</div>
+                        <div class="fw-bold text-info mb-1"><i class="fa-solid fa-check-circle me-1 text-success"></i> Exact Key to Copy from your screen:</div>
                         <div class="text-secondary small mb-1">
-                            Click the <b>Eye icon (👁️)</b> next to <code>sb_secret_...</code> on your Supabase screen under <b>Secret keys</b>, then click <b>Copy</b>!
+                            Click the <b>Eye icon (👁️)</b> next to <code>SUPABASE_SECRET_KEY = sb_secret_...</code> on your screen, click <b>Copy</b>, and paste it above!
                         </div>
                     </div>
 
@@ -418,10 +416,17 @@
             }
         });
 
-        async function fetchAdminREST(endpoint, method = 'GET', bodyData = null) {
+        async function fetchAdminAPI(endpoint, method = 'GET', bodyData = null) {
+            // Determine backend URL (Proxy or Direct)
+            const isProxy = window.location.port === '8000';
+            const requestUrl = isProxy
+                ? `/api/proxy/auth/v1/admin/${endpoint}`
+                : `${activeUrl}/auth/v1/admin/${endpoint}`;
+
             const headers = {
                 'apikey': activeKey,
                 'Authorization': `Bearer ${activeKey}`,
+                'x-api-key': activeKey,
                 'Content-Type': 'application/json'
             };
 
@@ -434,7 +439,7 @@
                 options.body = JSON.stringify(bodyData);
             }
 
-            const response = await fetch(`${activeUrl}/auth/v1/admin/${endpoint}`, options);
+            const response = await fetch(requestUrl, options);
             if (!response.ok) {
                 const errJson = await response.json().catch(() => ({ message: response.statusText }));
                 throw new Error(errJson.message || errJson.msg || `HTTP ${response.status}`);
@@ -460,7 +465,7 @@
             appendLog('login-log', 'Connecting to Supabase Auth Service...');
 
             try {
-                const data = await fetchAdminREST('users', 'GET');
+                const data = await fetchAdminAPI('users', 'GET');
                 const usersList = data.users || (Array.isArray(data) ? data : []);
 
                 if (remember) {
@@ -483,8 +488,8 @@
 
             } catch (e) {
                 appendLog('login-log', `Connection Failed: ${e.message}`, true);
-                if (e.message.includes('401') || e.message.includes('403') || e.message.toLowerCase().includes('jwt') || e.message.toLowerCase().includes('api key')) {
-                    appendLog('login-log', 'REASON: Invalid key. Please copy the Secret key (sb_secret_...) from your screen.', true);
+                if (window.location.protocol === 'file:') {
+                    appendLog('login-log', 'HINT: CORS is blocking browser file:// requests. Run "python admin_server.py" in PowerShell and open http://localhost:8000', true);
                 }
             }
         }
@@ -497,7 +502,7 @@
         async function refreshUsers() {
             appendLog('dashboard-log', 'Refreshing user list...');
             try {
-                const data = await fetchAdminREST('users', 'GET');
+                const data = await fetchAdminAPI('users', 'GET');
                 allUsers = data.users || (Array.isArray(data) ? data : []);
                 filterUsers();
                 appendLog('dashboard-log', `Refreshed successfully. ${allUsers.length} total users.`);
@@ -608,7 +613,7 @@
             const banDuration = currentlyBanned ? 'none' : '876000h';
 
             try {
-                await fetchAdminREST(`users/${userId}`, 'PUT', { ban_duration: banDuration });
+                await fetchAdminAPI(`users/${userId}`, 'PUT', { ban_duration: banDuration });
                 appendLog('dashboard-log', `User ID ${userId} ${currentlyBanned ? 'unbanned' : 'banned'} successfully.`);
                 await refreshUsers();
             } catch (e) {
@@ -625,7 +630,7 @@
             appendLog('dashboard-log', `Deleting User ID ${userId} (${email})...`);
 
             try {
-                await fetchAdminREST(`users/${userId}`, 'DELETE');
+                await fetchAdminAPI(`users/${userId}`, 'DELETE');
                 appendLog('dashboard-log', `User ${email} deleted permanently.`);
                 await refreshUsers();
             } catch (e) {
@@ -652,7 +657,7 @@
             appendLog('dashboard-log', `Creating pre-confirmed user "${email}"...`);
 
             try {
-                await fetchAdminREST('users', 'POST', {
+                await fetchAdminAPI('users', 'POST', {
                     email: email,
                     password: password,
                     user_metadata: { user_name: name || 'Trader' },
