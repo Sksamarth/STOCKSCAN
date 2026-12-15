@@ -132,7 +132,7 @@
             font-size: 0.85rem;
             color: #7ee787;
             padding: 12px;
-            height: 200px;
+            height: 220px;
             overflow-y: auto;
             white-space: pre-wrap;
         }
@@ -148,6 +148,14 @@
             border-color: #58a6ff;
             color: var(--text-main);
             box-shadow: 0 0 0 0.25rem rgba(88, 166, 255, 0.15);
+        }
+
+        .key-guide-box {
+            background-color: rgba(56, 139, 253, 0.1);
+            border: 1px solid rgba(56, 139, 253, 0.3);
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 0.88rem;
         }
     </style>
 </head>
@@ -173,12 +181,12 @@
 
         <!-- LOGIN / KEY INPUT SECTION -->
         <div id="section-login" class="row justify-content-center my-4">
-            <div class="col-md-8 col-lg-6">
+            <div class="col-md-9 col-lg-7">
                 <div class="card card-custom p-4 p-md-5">
                     <div class="text-center mb-4">
                         <i class="fa-solid fa-user-shield text-success display-4 mb-3"></i>
                         <h3>RScan Admin Access</h3>
-                        <p class="text-secondary small">Connect using your Supabase <b>secret key</b> or <b>service_role</b> key.</p>
+                        <p class="text-secondary small">Connect using your Supabase <b>service_role</b> secret key.</p>
                     </div>
 
                     <div class="mb-3">
@@ -187,17 +195,24 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="input-key" class="form-label text-secondary fw-semibold">Secret Key / Service Role Key (<span class="text-danger">*Secret</span>)</label>
+                        <label for="input-key" class="form-label text-secondary fw-semibold">Service Role Key (<span class="text-danger">JWT Secret starting with eyJ...</span>)</label>
                         <div class="input-group">
-                            <input type="password" id="input-key" class="form-control" placeholder="sb_secret_... or eyJhbGciOiJIUzI1NiIsInR5cCI6...">
+                            <input type="password" id="input-key" class="form-control" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
                             <button class="btn btn-outline-secondary" type="button" onclick="toggleKeyVisibility()">
                                 <i id="eye-icon" class="fa-solid fa-eye"></i>
                             </button>
                         </div>
-                        <div class="form-text text-secondary mt-2">
-                            <i class="fa-solid fa-circle-info text-info me-1"></i>
-                            Supports standard <b>sb_secret_...</b> keys as well as legacy <b>service_role</b> JWT keys.
-                        </div>
+                    </div>
+
+                    <!-- Instructions Box -->
+                    <div class="key-guide-box mb-4">
+                        <div class="fw-bold text-info mb-1"><i class="fa-solid fa-compass me-1"></i> How to get the correct service_role key:</div>
+                        <ol class="mb-0 ps-3 text-secondary">
+                            <li>In Supabase Dashboard left menu, click <b>Data API</b> (under <i>INTEGRATIONS</i>) or <b>API</b> under Settings.</li>
+                            <li>Look for <b>Project API keys</b> section.</li>
+                            <li>Find <b><code class="text-warning">service_role</code> secret</b> (starts with <code class="text-success">eyJhbGci...</code>).</li>
+                            <li>Click <b>Reveal</b> and copy that key. (Do <i>not</i> use <code>sb_secret_...</code> or <code>anon</code> keys).</li>
+                        </ol>
                     </div>
 
                     <div class="form-check mb-4">
@@ -212,7 +227,7 @@
                     </button>
 
                     <div class="mt-4">
-                        <div class="text-secondary small mb-1 fw-semibold">System Diagnostics & Console Log:</div>
+                        <div class="text-secondary small mb-1 fw-semibold">System Diagnostics & Log:</div>
                         <div id="login-log" class="terminal-log">> Ready for key entry.</div>
                     </div>
                 </div>
@@ -411,7 +426,7 @@
             const remember = document.getElementById('check-remember').checked;
 
             if (!url || !rawKey) {
-                alert("Please provide both Supabase URL and Secret Key.");
+                alert("Please provide both Supabase URL and Service Role Key.");
                 return;
             }
 
@@ -420,9 +435,22 @@
 
             appendLog('login-log', 'Connecting to Supabase Auth Admin Service...');
 
-            // Warn if publishable key is accidentally pasted
+            // 1. Check if user pasted new sb_secret_ or sb_publishable_ format or anon key
+            if (rawKey.startsWith('sb_secret_')) {
+                appendLog('login-log', 'ERROR: You copied the new "sb_secret_..." API key.', true);
+                appendLog('login-log', 'Supabase Auth Admin requires the "service_role" JWT key starting with "eyJhbGci...".', true);
+                appendLog('login-log', 'FIX: Go to Supabase Left Sidebar -> Data API (under INTEGRATIONS) -> Project API Keys -> service_role secret.', true);
+                return;
+            }
+
             if (rawKey.startsWith('sb_publishable_') || rawKey.includes('role":"anon"')) {
-                appendLog('login-log', 'WARNING: You pasted a Publishable / Anon key! Admin operations require the Secret key (sb_secret_...) or service_role key.', true);
+                appendLog('login-log', 'ERROR: You pasted a Publishable / Anon key! Admin operations require the service_role key.', true);
+                appendLog('login-log', 'FIX: Go to Supabase Left Sidebar -> Data API (under INTEGRATIONS) -> Project API Keys -> service_role secret.', true);
+                return;
+            }
+
+            if (!rawKey.startsWith('eyJ')) {
+                appendLog('login-log', 'WARNING: The key you entered does not start with "eyJ...". Make sure it is the service_role JWT key.', true);
             }
 
             try {
@@ -430,7 +458,7 @@
                     throw new Error("Supabase JS SDK failed to load. Check your internet connection.");
                 }
 
-                // 1. Try standard Supabase JS client
+                // Initialize SDK
                 supabaseClient = window.supabase.createClient(url, rawKey, {
                     auth: { persistSession: false, autoRefreshToken: false }
                 });
@@ -445,9 +473,9 @@
                     fetchError = res.error;
                 }
 
-                // 2. Fallback to Direct REST Admin Endpoint if SDK auth wrapper failed
+                // Fallback REST endpoint
                 if (fetchError || !usersList) {
-                    appendLog('login-log', `SDK Admin Call failed (${fetchError ? fetchError.message : 'No data'}), trying direct REST admin endpoint...`);
+                    appendLog('login-log', `SDK Call failed (${fetchError ? fetchError.message : 'No data'}), trying direct REST endpoint...`);
 
                     const restRes = await fetch(`${url}/auth/v1/admin/users`, {
                         method: 'GET',
@@ -471,13 +499,13 @@
                 if (fetchError || !usersList) {
                     appendLog('login-log', `Connection Failed: ${fetchError ? fetchError.message : 'Unknown error'}`, true);
                     if (fetchError && (fetchError.message.includes('401') || fetchError.message.includes('403') || fetchError.message.toLowerCase().includes('jwt'))) {
-                        appendLog('login-log', 'HINT: Ensure you copied the Secret Key (sb_secret_...) under Secret keys section in Supabase settings.', true);
+                        appendLog('login-log', 'REASON: Invalid JWT key. Ensure you copied the service_role secret starting with "eyJhbGci...".', true);
                     }
                     return;
                 }
 
                 if (remember) {
-                    sessionStorage.getItem('rscan_admin_key', rawKey);
+                    sessionStorage.setItem('rscan_admin_key', rawKey);
                 }
 
                 appendLog('login-log', `SUCCESS! Connected and loaded ${usersList.length} users.`);
@@ -762,7 +790,7 @@
             }
 
             if (reqError) {
-                appendLog('dashboard-log', `Failed to create user: ${reqError.message}`, true);
+                appendLog('dashboard-log', `Failed to create user: ${error.message}`, true);
                 alert(`Error creating user: ${reqError.message}`);
                 return;
             }
