@@ -1,6 +1,7 @@
 # Flow - Professional Stock Pattern Scanner & Indicator Analysis App
 
-RScan is a high-performance Android application built with Kotlin and Jetpack Compose designed for real-time stock pattern scanning, technical indicator analysis, and customizable market watchlists across the Indian stock market (NSE).
+flow 
+is a high-performance Android application built with Kotlin and Jetpack Compose designed for real-time stock pattern scanning, technical indicator analysis, and customizable market watchlists across the Indian stock market (NSE).
 
 ## 🚀 Features
 
