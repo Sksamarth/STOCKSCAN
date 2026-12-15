@@ -10,6 +10,8 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
     <!-- Supabase JS SDK v2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- CryptoJS for HMAC-SHA256 JWT Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
 
     <style>
         :root {
@@ -186,7 +188,7 @@
                     <div class="text-center mb-4">
                         <i class="fa-solid fa-user-shield text-success display-4 mb-3"></i>
                         <h3>RScan Admin Access</h3>
-                        <p class="text-secondary small">Connect using your Supabase <b>Secret Key</b> or <b>JWT Key</b>.</p>
+                        <p class="text-secondary small">Connect using your <b>Legacy JWT Secret</b> or <b>service_role</b> key.</p>
                     </div>
 
                     <div class="mb-3">
@@ -195,9 +197,9 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="input-key" class="form-label text-secondary fw-semibold">Secret Key / Service Role Key (<span class="text-danger">*Secret</span>)</label>
+                        <label for="input-key" class="form-label text-secondary fw-semibold">Legacy JWT Secret OR Service Role Key (<span class="text-danger">*Secret</span>)</label>
                         <div class="input-group">
-                            <input type="password" id="input-key" class="form-control" placeholder="Paste sb_secret_... OR eyJhbGciOiJIUzI1Ni...">
+                            <input type="password" id="input-key" class="form-control" placeholder="Paste your Legacy JWT secret or service_role key...">
                             <button class="btn btn-outline-secondary" type="button" onclick="toggleKeyVisibility()">
                                 <i id="eye-icon" class="fa-solid fa-eye"></i>
                             </button>
@@ -206,12 +208,13 @@
 
                     <!-- Instructions Box -->
                     <div class="key-guide-box mb-4">
-                        <div class="fw-bold text-info mb-1"><i class="fa-solid fa-compass me-1"></i> Where to find your Secret Key in Supabase:</div>
-                        <ol class="mb-0 ps-3 text-secondary">
-                            <li>At the bottom-left of your Supabase Dashboard, click the <b>Gear Icon ⚙️ (Settings)</b>.</li>
-                            <li>Under <b>CONFIGURATION</b> on the left, click <b>API Keys</b> (for <code>sb_secret_...</code>) OR <b>JWT Keys</b> (for <code>service_role eyJ...</code>).</li>
-                            <li>Click the <b>Eye Icon (👁️)</b> to reveal, then click <b>Copy</b>.</li>
-                        </ol>
+                        <div class="fw-bold text-info mb-1"><i class="fa-solid fa-check-circle me-1 text-success"></i> Paste the Legacy JWT Secret from your screen:</div>
+                        <div class="text-secondary small mb-1">
+                            Copy <b>Legacy JWT secret (still used)</b> on your Supabase screen (Settings &gt; JWT Keys) and paste it above!
+                        </div>
+                        <div class="text-warning small">
+                            <i class="fa-solid fa-bolt me-1"></i> The admin panel will automatically construct and sign your admin authentication token!
+                        </div>
                     </div>
 
                     <div class="form-check mb-4">
@@ -383,6 +386,37 @@
         let activeUrl = "";
         let allUsers = [];
 
+        function base64UrlEncode(source) {
+            let encoded = CryptoJS.enc.Base64.stringify(source);
+            encoded = encoded.replace(/=+$/, '');
+            encoded = encoded.replace(/\+/g, '-');
+            encoded = encoded.replace(/\//g, '_');
+            return encoded;
+        }
+
+        function createServiceRoleJWT(jwtSecret) {
+            const header = { alg: "HS256", typ: "JWT" };
+            const payload = {
+                role: "service_role",
+                iss: "supabase",
+                iat: Math.floor(Date.now() / 1000),
+                exp: Math.floor(Date.now() / 1000) + (10 * 365 * 24 * 60 * 60) // 10 years
+            };
+
+            const stringifiedHeader = CryptoJS.enc.Utf8.parse(JSON.stringify(header));
+            const encodedHeader = base64UrlEncode(stringifiedHeader);
+
+            const stringifiedPayload = CryptoJS.enc.Utf8.parse(JSON.stringify(payload));
+            const encodedPayload = base64UrlEncode(stringifiedPayload);
+
+            const token = encodedHeader + "." + encodedPayload;
+
+            const signature = CryptoJS.HmacSHA256(token, jwtSecret);
+            const encodedSignature = base64UrlEncode(signature);
+
+            return token + "." + encodedSignature;
+        }
+
         function appendLog(elementId, message, isError = false) {
             const logBox = document.getElementById(elementId);
             if (!logBox) return;
@@ -425,19 +459,28 @@
             const remember = document.getElementById('check-remember').checked;
 
             if (!url || !rawKey) {
-                alert("Please provide both Supabase URL and Secret Key.");
+                alert("Please paste your key or secret.");
                 return;
             }
 
             activeUrl = url;
-            activeKey = rawKey;
+
+            // Automatically check key type
+            if (rawKey.startsWith('eyJ')) {
+                // Already a signed JWT
+                activeKey = rawKey;
+                appendLog('login-log', 'Detected service_role JWT key.');
+            } else if (!rawKey.startsWith('sb_')) {
+                // Treat as Legacy JWT secret! Generate signed service_role JWT
+                appendLog('login-log', 'Detected Legacy JWT Secret! Generating signed service_role JWT token...');
+                activeKey = createServiceRoleJWT(rawKey);
+            } else {
+                // sb_secret_...
+                activeKey = rawKey;
+                appendLog('login-log', 'Detected API Secret Key.');
+            }
 
             appendLog('login-log', 'Connecting to Supabase Auth Admin Service...');
-
-            if (rawKey.startsWith('sb_publishable_') || rawKey.includes('role":"anon"')) {
-                appendLog('login-log', 'ERROR: You entered a Publishable / Anon key! Please enter your Secret Key or service_role key.', true);
-                return;
-            }
 
             try {
                 if (typeof window.supabase === 'undefined') {
@@ -447,14 +490,13 @@
                 let usersList = null;
                 let fetchError = null;
 
-                // 1. Try Direct REST Admin Endpoint (supports both sb_secret_... and eyJ... keys)
-                appendLog('login-log', 'Attempting direct REST authentication...');
+                // 1. Try Direct REST Admin Endpoint
                 try {
                     const restRes = await fetch(`${url}/auth/v1/admin/users`, {
                         method: 'GET',
                         headers: {
-                            'apikey': rawKey,
-                            'Authorization': `Bearer ${rawKey}`,
+                            'apikey': activeKey,
+                            'Authorization': `Bearer ${activeKey}`,
                             'Content-Type': 'application/json'
                         }
                     });
@@ -470,10 +512,10 @@
                     appendLog('login-log', `Direct REST error: ${restErr.message}`);
                 }
 
-                // 2. Fallback to Supabase JS SDK if REST didn't return list
+                // 2. Fallback to Supabase JS SDK
                 if (!usersList) {
                     appendLog('login-log', 'Falling back to Supabase JS Client SDK...');
-                    supabaseClient = window.supabase.createClient(url, rawKey, {
+                    supabaseClient = window.supabase.createClient(url, activeKey, {
                         auth: { persistSession: false, autoRefreshToken: false }
                     });
 
@@ -488,7 +530,6 @@
 
                 if (!usersList) {
                     appendLog('login-log', `Connection Failed: ${fetchError ? fetchError.message : 'Unknown error'}`, true);
-                    appendLog('login-log', 'CHECK: Make sure your key is either sb_secret_... or service_role eyJhbGci...', true);
                     return;
                 }
 
